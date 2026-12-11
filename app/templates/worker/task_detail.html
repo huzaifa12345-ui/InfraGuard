@@ -1,0 +1,257 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Task {{ issue.reference_code }} — Field Workspace | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width:960px;">
+    <div class="mb-3">
+      <a href="{{ url_for('worker.dashboard') }}" class="btn btn-outline-forest btn-sm px-3">&larr; Back to My Tasks</a>
+    </div>
+
+    <!-- Correction Banner when Returned by Administrator -->
+    {% if correction_remarks %}
+    <div class="alert alert-warning border-warning p-4 mb-4" role="alert">
+      <h2 class="h6 fw-bold mb-1">Administrator Correction Instructions</h2>
+      <p class="mb-0 small">{{ correction_remarks }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Task Summary Card (Zero Citizen PII) -->
+    <div class="ig-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <span class="fw-bold">{{ issue.reference_code }}</span>
+          <span class="badge text-bg-light border ms-1">Priority: {{ issue.priority }}</span>
+        </div>
+        <div>{{ render_status_badge(issue.status) }}</div>
+      </div>
+
+      <h1 class="h3 fw-bold mb-2">{{ issue.title }}</h1>
+      <p class="small text-slate mb-3">
+        <strong>Category:</strong> {{ issue.category }} &bull;
+        <strong>Assigned:</strong> {{ assignment.assigned_at.strftime('%Y-%m-%d %H:%M UTC') if assignment.assigned_at else '' }}<br>
+        <strong>Location:</strong> {{ issue.address_text }} ({{ issue.ward_or_zone }})
+      </p>
+
+      <p class="mb-3">{{ issue.description }}</p>
+
+      {% if assignment.instructions %}
+      <div class="p-3 rounded-3 bg-mint border mb-3 small">
+        <strong>Administrator Instructions:</strong> {{ assignment.instructions }}
+      </div>
+      {% endif %}
+
+      <!-- Responsive Map + Navigation Link -->
+      <div id="ig-worker-map" class="ig-map-container mb-3" style="height:260px;"
+           data-lat="{{ issue.latitude }}" data-lon="{{ issue.longitude }}"
+           data-label="{{ issue.reference_code }}" aria-label="Task location map"></div>
+      <a href="https://www.openstreetmap.org/directions?to={{ issue.latitude }},{{ issue.longitude }}"
+         target="_blank" rel="noopener noreferrer"
+         class="btn btn-outline-forest w-100 py-2 mb-3">
+        Open Turn-by-Turn Directions (OpenStreetMap)
+      </a>
+
+      <!-- Original Complaint Photos -->
+      {% if issue.photo_ids %}
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-2">Reported Issue Photos</h2>
+      <div class="row g-2">
+        {% for pid in issue.photo_ids %}
+        <div class="col-6 col-sm-4">
+          <a href="{{ url_for('public.serve_complaint_photo', photo_id=pid) }}" target="_blank" rel="noopener">
+            <img src="{{ url_for('public.serve_complaint_photo', photo_id=pid) }}"
+                 alt="Reported infrastructure defect {{ loop.index }}"
+                 class="img-fluid rounded border" style="height:140px;width:100%;object-fit:cover;">
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Context-Appropriate Primary Workflow Actions -->
+    {% if issue.status == 'Assigned' %}
+    <div class="ig-card p-4 mb-4 bg-mint border-0">
+      <h2 class="h5 fw-bold mb-2">Step 1: Accept This Assignment</h2>
+      <p class="small text-slate mb-3">Confirm you have received this dispatch before heading to the site.</p>
+      <form method="post" action="{{ url_for('worker.accept_task', assignment_id=assignment.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-emerald btn-lg w-100 py-3">Accept Task</button>
+      </form>
+    </div>
+    {% elif issue.status == 'Accepted' %}
+    <div class="ig-card p-4 mb-4 bg-mint border-0">
+      <h2 class="h5 fw-bold mb-2">Step 2: Start On-Site Work</h2>
+      <p class="small text-slate mb-3">Tap below when your crew arrives at the location and begins repairs.</p>
+      <form method="post" action="{{ url_for('worker.start_work', assignment_id=assignment.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-emerald btn-lg w-100 py-3">Start Work</button>
+      </form>
+    </div>
+    {% elif issue.status in ['In Progress', 'Returned for Correction'] %}
+    {% if issue.status == 'Returned for Correction' %}
+    <div class="mb-3">
+      <form method="post" action="{{ url_for('worker.start_work', assignment_id=assignment.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-forest w-100 py-2">Mark Back In Progress</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Repair Evidence Upload (Before & After Required) -->
+    <div class="ig-card p-4 mb-4" id="evidence-section"
+         data-upload-url="{{ url_for('worker.upload_evidence', assignment_id=assignment.id) }}"
+         data-csrf="{{ csrf_token() }}">
+      <h2 class="h5 fw-bold mb-2">Before &amp; After Repair Evidence</h2>
+      <p class="small text-slate mb-3">
+        Upload both a <strong>Before-Repair</strong> photo and an <strong>After-Repair</strong> photo before submitting completed work.
+        JPG, PNG, or WebP up to 10 MB.
+      </p>
+
+      <div class="row g-3 mb-3">
+        <!-- Before Photo Uploader -->
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border bg-surface h-100">
+            <div class="fw-bold small mb-2">
+              1. Before-Repair Photo
+              {% if before_evidence %}<span class="badge text-bg-success ms-1">{{ before_evidence|length }} Uploaded</span>{% else %}<span class="badge text-bg-warning text-dark ms-1">Required</span>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <label for="ev-before-cam" class="btn btn-emerald btn-sm py-2 px-3 mb-0" style="cursor:pointer;">Take Photo</label>
+              <input id="ev-before-cam" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" data-evidence-input="before">
+              <label for="ev-before-gal" class="btn btn-outline-forest btn-sm py-2 px-3 mb-0" style="cursor:pointer;">Gallery</label>
+              <input id="ev-before-gal" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" data-evidence-input="before">
+            </div>
+            <div id="ev-before-status" class="small text-slate" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- After Photo Uploader -->
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border bg-surface h-100">
+            <div class="fw-bold small mb-2">
+              2. After-Repair Photo
+              {% if after_evidence %}<span class="badge text-bg-success ms-1">{{ after_evidence|length }} Uploaded</span>{% else %}<span class="badge text-bg-warning text-dark ms-1">Required</span>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <label for="ev-after-cam" class="btn btn-emerald btn-sm py-2 px-3 mb-0" style="cursor:pointer;">Take Photo</label>
+              <input id="ev-after-cam" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden" data-evidence-input="after">
+              <label for="ev-after-gal" class="btn btn-outline-forest btn-sm py-2 px-3 mb-0" style="cursor:pointer;">Gallery</label>
+              <input id="ev-after-gal" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" data-evidence-input="after">
+            </div>
+            <div id="ev-after-status" class="small text-slate" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload Progress & Retry Bar -->
+      <div id="ig-ev-progress-wrap" class="mb-3" hidden>
+        <div class="d-flex justify-content-between small mb-1">
+          <span id="ig-ev-progress-label">Uploading photo...</span>
+          <span id="ig-ev-progress-pct">0%</span>
+        </div>
+        <div class="progress" style="height:8px;"><div id="ig-ev-progress-bar" class="progress-bar bg-success" style="width:0%"></div></div>
+      </div>
+      <div id="ig-ev-retry-wrap" class="mb-3" hidden>
+        <button type="button" id="ig-ev-retry-btn" class="btn btn-outline-danger btn-sm">Retry Failed Upload</button>
+      </div>
+
+      <!-- Submit Completed Work -->
+      <hr>
+      <form method="post" action="{{ url_for('worker.submit_completed_work', assignment_id=assignment.id) }}" data-ig-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="completion_notes" class="form-label fw-semibold small">Completion Notes (Required)</label>
+          <textarea id="completion_notes" name="completion_notes" rows="2" class="form-control" required minlength="5"
+                    placeholder="e.g., Compacted asphalt base, sealed surface edges, cleared surrounding debris."></textarea>
+        </div>
+        <button type="submit" id="ig-submit-completion-btn" class="btn btn-emerald btn-lg w-100 py-3"
+                data-loading-text="Submitting for verification...">
+          Submit Completed Work for Verification
+        </button>
+      </form>
+    </div>
+
+    <!-- Add Progress Update / Report Delay -->
+    <div class="ig-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Add Progress Update or Report Delay</h2>
+      <form method="post" action="{{ url_for('worker.add_task_progress', assignment_id=assignment.id) }}" enctype="multipart/form-data" data-ig-loading-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="update_summary" class="form-label small fw-semibold">Maintenance Notes / Delay Explanation</label>
+          <input id="update_summary" type="text" name="update_summary" class="form-control" required minlength="3" maxlength="200"
+                 placeholder="e.g., Cleared blocked drain inlet / Waiting for asphalt delivery">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4">
+            <label for="percent_complete" class="form-label small fw-semibold">Progress % (Optional)</label>
+            <input id="percent_complete" type="number" name="percent_complete" class="form-control" min="0" max="100" value="50">
+          </div>
+          <div class="col-sm-4">
+            <label for="estimated_completion_date" class="form-label small fw-semibold">Est. Completion (Optional)</label>
+            <input id="estimated_completion_date" type="date" name="estimated_completion_date" class="form-control">
+          </div>
+          <div class="col-sm-4 d-flex align-items-end">
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="is_delay" value="1" id="is_delay">
+              <label class="form-check-label small fw-semibold text-danger" for="is_delay">Report as Delay</label>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label for="progress_photo" class="form-label small fw-semibold">Additional Photo (Optional)</label>
+          <input id="progress_photo" type="file" name="progress_photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+        </div>
+        <button type="submit" class="btn btn-outline-forest w-100 py-2" data-loading-text="Saving update...">Save Progress Update</button>
+      </form>
+    </div>
+    {% elif issue.status == 'Awaiting Verification' %}
+    <div class="alert alert-info p-4 mb-4">
+      <strong>Awaiting Administrator Verification:</strong> Your completed repair evidence has been submitted. Only an administrator can approve and mark this complaint Resolved.
+    </div>
+    {% endif %}
+
+    <!-- Preserved Repair Evidence Gallery -->
+    {% if before_evidence or after_evidence or progress_evidence %}
+    <div class="ig-card p-4 mb-4">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Uploaded Repair Evidence (Preserved History)</h2>
+      <div class="row g-3">
+        {% for ev in (before_evidence + after_evidence + progress_evidence) %}
+        <div class="col-6 col-md-4">
+          <img src="{{ url_for('public.serve_repair_evidence', evidence_id=ev.id) }}" alt="{{ ev.evidence_type }} evidence" class="img-fluid rounded border mb-1" style="height:140px;width:100%;object-fit:cover;">
+          <div class="small">
+            <span class="badge text-bg-light border text-uppercase">{{ ev.evidence_type }}</span>
+            <span class="badge text-bg-secondary">{{ ev.verification_status }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Recorded Progress Updates -->
+    {% if updates %}
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Maintenance Progress Log</h2>
+      <ul class="list-group list-group-flush small">
+        {% for u in updates %}
+        <li class="list-group-item px-0 py-2 d-flex justify-content-between gap-2">
+          <div>
+            <div class="fw-semibold">{{ u.update_summary }} ({{ u.percent_complete }}%)</div>
+            {% if u.details %}<div class="text-slate">{{ u.details }}</div>{% endif %}
+            {% if u.estimated_completion_date %}<div class="text-slate">Est. completion: {{ u.estimated_completion_date }}</div>{% endif %}
+          </div>
+          <span class="text-slate text-nowrap">{{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at else '' }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/worker-field.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Reports — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Reports</li>{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-1">Authorized Reports &amp; Exports</h1>
+<p class="small text-slate mb-4">All exports are admin-protected, audited, and sanitized against spreadsheet CSV formula injection.</p>
+
+<div class="row g-3 mb-4">
+  {% set report_cards = [
+    ('complaints', 'Date-Range Complaints Summary', 'All infrastructure complaints with priority, status, and zone.'),
+    ('assignments', 'Worker Assignments Report', 'Current and historical crew dispatch records.'),
+    ('maintenance', 'Maintenance Progress History', 'Field crew progress updates and completion percentages.'),
+    ('categories', 'Category Statistics', 'Aggregated totals, resolved, and active counts per category.'),
+    ('resolved_pending', 'Resolved & Pending Complaints', 'Focused view comparing completed repairs vs pending queue.')
+  ] %}
+  {% for key, title, desc in report_cards %}
+  <div class="col-md-6 col-xl-4">
+    <div class="ig-card p-4 h-100 d-flex flex-column">
+      <h2 class="h6 fw-bold mb-1">{{ title }}</h2>
+      <p class="small text-slate mb-3">{{ desc }}</p>
+      <div class="mt-auto d-flex gap-2">
+        <a href="{{ url_for('admin.export_report', type=key, format='csv') }}" class="btn btn-outline-forest btn-sm">Download CSV</a>
+        <a href="{{ url_for('admin.export_report', type=key, format='pdf') }}" class="btn btn-emerald btn-sm">Download PDF</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="ig-card p-4">
+  <h2 class="h6 fw-bold mb-3">Individual Complaint PDF Dossiers</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead class="table-light"><tr><th>Ref</th><th>Title</th><th>Status</th><th class="text-end">Export</th></tr></thead>
+      <tbody>
+        {% for c in recent_complaints %}
+        <tr>
+          <td class="fw-bold">{{ c.reference_code }}</td>
+          <td>{{ c.title }}</td>
+          <td>{{ c.status }}</td>
+          <td class="text-end"><a href="{{ url_for('admin.export_single_complaint_pdf', complaint_id=c.id) }}" class="btn btn-outline-forest btn-sm">PDF</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

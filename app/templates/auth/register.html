@@ -1,0 +1,82 @@
+{% extends "layouts/base.html" %}
+{% block title %}Citizen Registration — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-5">
+        <div class="ig-card p-4 p-md-5">
+          <span class="ig-eyebrow mb-2">Citizen Account</span>
+          <h1 class="h3 fw-bold mb-1">Create Citizen Account</h1>
+          <p class="text-slate small mb-4">Report road and drainage issues and track every verified repair stage.</p>
+
+          <form method="post" novalidate data-ig-loading-form>
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+              {{ form.full_name.label(class="form-label fw-medium") }}
+              {{ form.full_name(class="form-control", placeholder="Your full name", autocomplete="name") }}
+              {% for err in form.full_name.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              {{ form.email.label(class="form-label fw-medium") }}
+              {{ form.email(class="form-control", placeholder="you@example.com", autocomplete="email") }}
+              {% for err in form.email.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              {{ form.phone.label(class="form-label fw-medium") }}
+              {{ form.phone(class="form-control", placeholder="Optional contact number", autocomplete="tel") }}
+              {% for err in form.phone.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              {{ form.password.label(class="form-label fw-medium") }}
+              <div class="input-group">
+                {{ form.password(class="form-control", placeholder="At least 8 characters with letters & numbers", autocomplete="new-password", id="reg-password") }}
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="#reg-password" aria-label="Show password" aria-pressed="false">
+                  <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                </button>
+              </div>
+              {% for err in form.password.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-4">
+              {{ form.confirm_password.label(class="form-label fw-medium") }}
+              <div class="input-group">
+                {{ form.confirm_password(class="form-control", placeholder="Re-enter password", autocomplete="new-password", id="reg-confirm-password") }}
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="#reg-confirm-password" aria-label="Show confirm password" aria-pressed="false">
+                  <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                </button>
+              </div>
+              {% for err in form.confirm_password.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-emerald btn-lg" data-loading-text="Creating account...">
+                {{ form.submit.label.text }}
+              </button>
+            </div>
+          </form>
+
+          <p class="small text-slate text-center mt-4 mb-0">
+            Already registered? <a href="{{ url_for('auth.login_citizen') }}" style="color:var(--ig-emerald);" class="fw-semibold text-decoration-none">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

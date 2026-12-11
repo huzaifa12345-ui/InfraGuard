@@ -1,0 +1,13 @@
+{% macro render_status_badge(status) -%}
+  {%- if status in ['Resolved'] -%}
+    <span class="ig-badge ig-badge-resolved"><span aria-hidden="true">&#10003;</span> {{ status }}</span>
+  {%- elif status in ['In Progress', 'Accepted', 'Assigned', 'Approved', 'Awaiting Verification'] -%}
+    <span class="ig-badge ig-badge-progress"><span aria-hidden="true">&#9679;</span> {{ status }}</span>
+  {%- elif status in ['Rejected'] -%}
+    <span class="ig-badge ig-badge-rejected"><span aria-hidden="true">&#10005;</span> {{ status }}</span>
+  {%- elif status in ['Pending Review', 'Information Required', 'Returned for Correction'] -%}
+    <span class="ig-badge ig-badge-pending"><span aria-hidden="true">&#9719;</span> {{ status }}</span>
+  {%- else -%}
+    <span class="ig-badge ig-badge-neutral"><span aria-hidden="true">&#8226;</span> {{ status }}</span>
+  {%- endif -%}
+{%- endmacro %}

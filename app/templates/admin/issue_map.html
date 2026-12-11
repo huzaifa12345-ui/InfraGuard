@@ -1,0 +1,38 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Issue Map — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Issue Map</li>{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-1">Operational Issue Map</h1>
+<p class="small text-slate mb-4">Click any marker to inspect priority, status, and jump directly to the complaint review page.</p>
+
+<div class="ig-card p-3">
+  <div id="ig-admin-map" class="ig-map-container" style="height:520px;" aria-label="Operational complaint map"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  (function initAdminMap() {
+    const el = document.getElementById("ig-admin-map");
+    if (!el || typeof L === "undefined") return;
+    const markers = {{ markers|tojson }};
+    const map = L.map("ig-admin-map").setView([31.5204, 74.3587], 13);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    const bounds = [];
+    markers.forEach((m) => {
+      const color = m.status === "Resolved" ? "#087F5B" : (m.priority === "Critical" ? "#DC2626" : "#2563EB");
+      const dot = L.circleMarker([m.latitude, m.longitude], {
+        radius: 9, fillColor: color, color: "#fff", weight: 2, fillOpacity: 0.9
+      }).addTo(map);
+      dot.bindPopup(`<strong>${m.reference_code}</strong> (${m.priority})<br>${m.title}<br><small>${m.status}</small><br><a href="${m.detail_url}">Open Complaint &rarr;</a>`);
+      bounds.push([m.latitude, m.longitude]);
+    });
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30] });
+  })();
+</script>
+{% endblock %}

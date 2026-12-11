@@ -1,0 +1,86 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Verify {{ complaint.reference_code }} — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('admin.verification_queue') }}" class="text-decoration-none" style="color:var(--ig-emerald);">Verification</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ complaint.reference_code }}</li>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Repair Verification: {{ complaint.reference_code }}</h1>
+    <p class="small text-slate mb-0">
+      {{ complaint.title }} &bull; {{ complaint.address_text }}
+      {% if assignment and assignment.worker_profile %}
+        &bull; Worker: <strong>{{ assignment.worker_profile.user.full_name }} ({{ assignment.worker_profile.employee_code }})</strong>
+      {% endif %}
+    </p>
+  </div>
+  <div>{{ render_status_badge(complaint.status) }}</div>
+</div>
+
+<!-- Accessible Before-and-After Comparison -->
+<div class="ig-card p-4 mb-4" role="region" aria-label="Before and after repair comparison">
+  <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Before &amp; After Photographic Comparison</h2>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="small fw-bold mb-2">Before — Original Citizen Report</div>
+      {% if complaint.photographs %}
+        <img src="{{ url_for('public.serve_complaint_photo', photo_id=complaint.photographs[0].id) }}" alt="Original reported damage photograph" class="ig-compare-img">
+      {% else %}
+        <div class="p-5 text-center border rounded bg-surface small text-slate">No original complaint image attached.</div>
+      {% endif %}
+    </div>
+    <div class="col-md-6">
+      <div class="small fw-bold mb-2">After — Worker Repair Evidence</div>
+      {% if evidence_list %}
+        <img src="{{ url_for('public.serve_repair_evidence', evidence_id=evidence_list[0].id) }}" alt="Completed repair evidence photograph" class="ig-compare-img">
+        {% if evidence_list[0].caption %}<div class="small text-slate mt-1">{{ evidence_list[0].caption }}</div>{% endif %}
+      {% else %}
+        <div class="p-5 text-center border rounded bg-surface small text-slate">No post-repair photograph uploaded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ig-card p-4 h-100">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Field Maintenance Notes &amp; History</h2>
+      {% if progress_updates %}
+        <ul class="list-group list-group-flush small">
+          {% for u in progress_updates %}
+          <li class="list-group-item px-0">
+            <div class="fw-semibold">{{ u.update_summary }} ({{ u.percent_complete }}%)</div>
+            {% if u.details %}<div class="text-slate">{{ u.details }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-slate mb-0">No progress notes logged.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ig-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Administrator Verification Decision</h2>
+
+      <form method="post" action="{{ url_for('admin.approve_repair_verification', complaint_id=complaint.id) }}" class="mb-3 pb-3 border-bottom small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label fw-semibold mb-1" for="approve-remarks">Approval Remarks (Citizen-Visible)</label>
+        <input id="approve-remarks" type="text" name="remarks" class="form-control form-control-sm mb-2" value="Repair evidence verified and approved by administrator.">
+        <button type="submit" class="btn btn-emerald w-100">Approve &amp; Mark Resolved</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.return_repair_for_correction', complaint_id=complaint.id) }}" class="small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label fw-semibold mb-1" for="return-remarks">Mandatory Correction Remarks</label>
+        <textarea id="return-remarks" name="remarks" rows="2" class="form-control form-control-sm mb-2" required minlength="8" placeholder="Explain clearly what must be corrected or re-photographed..."></textarea>
+        <button type="submit" class="btn btn-outline-danger w-100">Return for Correction</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

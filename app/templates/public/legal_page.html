@@ -1,0 +1,77 @@
+{% extends "layouts/base.html" %}
+{% set titles = {
+  'privacy': 'Privacy Policy',
+  'terms': 'Terms and Conditions',
+  'accessibility': 'Accessibility Statement',
+  'image_guidelines': 'Image Upload Guidelines',
+  'responsible_use': 'Responsible Use Policy'
+} %}
+{% block title %}{{ titles.get(page_key, 'Policy') }} — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="ig-card p-4 p-md-5">
+          <span class="ig-eyebrow mb-2">Governance &amp; Policies</span>
+          <h1 class="h2 fw-bold mb-3">{{ titles.get(page_key, 'InfraGuard Policy') }}</h1>
+
+          {% if page_key == 'privacy' %}
+            <p class="text-slate">InfraGuard is designed around data minimization and transparent civic reporting.</p>
+            <h2 class="h5 fw-bold mt-4">What Information Is Collected</h2>
+            <p class="small text-slate">Account details (name, email, optional phone), complaint descriptions, uploaded infrastructure photographs, and issue coordinates needed to locate road or drainage damage.</p>
+            <h2 class="h5 fw-bold mt-4">Public Map &amp; Tracker Privacy</h2>
+            <p class="small text-slate">Public views never expose citizen names, email addresses, phone numbers, or private uploaded images. Public map coordinates are rounded to neighborhood-level precision.</p>
+            <h2 class="h5 fw-bold mt-4">Private File Storage</h2>
+            <p class="small text-slate">Uploaded complaint photographs and repair evidence are stored outside the public static directory and served only through authenticated, role-checked endpoints.</p>
+
+          {% elif page_key == 'terms' %}
+            <p class="text-slate">By using InfraGuard, you acknowledge that this platform is an academic civic technology demonstration.</p>
+            <h2 class="h5 fw-bold mt-4">Educational Demonstration Notice</h2>
+            <p class="small text-slate">InfraGuard is not affiliated with any official municipal or government agency. Seeded demonstration records are fictional and clearly labeled.</p>
+            <h2 class="h5 fw-bold mt-4">Account &amp; Role Integrity</h2>
+            <p class="small text-slate">Users must not attempt to bypass role-based access controls, rate limits, or server-enforced complaint lifecycle transitions.</p>
+
+          {% elif page_key == 'accessibility' %}
+            <p class="text-slate">InfraGuard aims to be simple and accessible for first-time users and assistive technology users alike.</p>
+            <h2 class="h5 fw-bold mt-4">Implemented Accessibility Practices</h2>
+            <ul class="small text-slate">
+              <li>Semantic HTML5 landmarks (<code>header</code>, <code>nav</code>, <code>main</code>, <code>footer</code>) and a Skip-to-Content link.</li>
+              <li>Keyboard-accessible navigation, focus-visible indicators, and ARIA-labeled controls.</li>
+              <li>Textual list alternative for the public Leaflet issue map.</li>
+              <li>Full respect for <code>prefers-reduced-motion</code> and pause controls on interactive 3D scenes.</li>
+              <li>High-contrast emerald and deep-forest color tokens verified for legibility.</li>
+            </ul>
+
+          {% elif page_key == 'image_guidelines' %}
+            <p class="text-slate">Following these guidelines helps automated image relevance checks approve your report quickly.</p>
+            <h2 class="h5 fw-bold mt-4">Accepted File Formats &amp; Size</h2>
+            <p class="small text-slate">Upload clear JPEG, PNG, or WebP photographs up to 10 MB showing the road surface, pothole, crack, curb, manhole, or drainage inlet.</p>
+            <h2 class="h5 fw-bold mt-4">Why an Image May Be Rejected or Flagged</h2>
+            <p class="small text-slate">Clearly unrelated images (such as indoor objects, portraits, or screenshots) are blocked from normal submission. Uncertain or low-light photos can be routed to manual administrative review.</p>
+            <h2 class="h5 fw-bold mt-4">Safety First</h2>
+            <p class="small text-slate">Never stand in active traffic to photograph a road defect. Avoid capturing identifiable faces or vehicle license plates.</p>
+
+          {% else %}
+            <p class="text-slate">InfraGuard promotes constructive, accurate civic reporting.</p>
+            <h2 class="h5 fw-bold mt-4">Acceptable Conduct</h2>
+            <ul class="small text-slate">
+              <li>Submit accurate descriptions and genuine photographs of road or drainage issues.</li>
+              <li>Avoid duplicate submissions when an existing nearby report is already open.</li>
+              <li>Do not upload offensive, unrelated, or personally identifiable third-party media.</li>
+              <li>Do not automate abusive requests against authentication or submission endpoints.</li>
+            </ul>
+          {% endif %}
+
+          <hr class="my-4">
+          <div class="d-flex justify-content-between align-items-center small">
+            <a href="{{ url_for('public.index') }}" class="text-decoration-none fw-semibold" style="color:var(--ig-emerald);">&larr; Back to Homepage</a>
+            <a href="{{ url_for('public.contact') }}" class="text-decoration-none text-slate">Questions? Contact Support</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

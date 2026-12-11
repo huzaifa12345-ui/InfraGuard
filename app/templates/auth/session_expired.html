@@ -1,0 +1,21 @@
+{% extends "layouts/base.html" %}
+{% block title %}Session Expired — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container text-center">
+    <div class="ig-card p-5 mx-auto" style="max-width:520px;">
+      <i data-lucide="clock" style="width:40px;height:40px;color:var(--ig-amber);" class="mb-3"></i>
+      <h1 class="h3 fw-bold mb-2">Your Session Expired</h1>
+      <p class="text-slate small mb-4">
+        For your account security, you were signed out automatically after a period of inactivity.
+        Please sign in again to continue.
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-emerald px-4">Sign In Again</a>
+        <a href="{{ url_for('public.index') }}" class="btn btn-outline-forest">Return Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

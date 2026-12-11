@@ -1,0 +1,22 @@
+{% macro wizard_progress(current_step) %}
+<nav aria-label="Complaint submission progress" class="mb-4">
+  <ol class="row g-2 list-unstyled mb-0">
+    {% set steps = [
+      (1, 'Upload Photo'),
+      (2, 'Describe Issue'),
+      (3, 'Select Location'),
+      (4, 'Review & Submit')
+    ] %}
+    {% for num, label in steps %}
+    <li class="col-6 col-md-3">
+      <div class="p-2 px-3 rounded-3 border small d-flex align-items-center gap-2
+                  {% if num == current_step %}bg-mint border-success fw-bold{% elif num < current_step %}bg-white border-success-subtle text-success{% else %}bg-surface text-slate{% endif %}"
+           {% if num == current_step %}aria-current="step"{% endif %}>
+        <span class="badge rounded-pill {% if num <= current_step %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ num }}</span>
+        <span>{{ label }}</span>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{% endmacro %}

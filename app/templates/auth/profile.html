@@ -1,0 +1,53 @@
+{% extends "layouts/base.html" %}
+{% block title %}Account Profile — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-6">
+        <div class="ig-card p-4 p-md-5">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+            <div>
+              <span class="ig-eyebrow mb-1">Account Settings</span>
+              <h1 class="h3 fw-bold mb-0">My Profile</h1>
+            </div>
+            <span class="ig-badge ig-badge-resolved">{{ current_user.role|capitalize }}</span>
+          </div>
+
+          <p class="small text-slate mb-4">
+            Email: <strong>{{ current_user.email }}</strong>
+          </p>
+
+          <form method="post" novalidate data-ig-loading-form>
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+              {{ form.full_name.label(class="form-label fw-medium") }}
+              {{ form.full_name(class="form-control", autocomplete="name") }}
+              {% for err in form.full_name.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-4">
+              {{ form.phone.label(class="form-label fw-medium") }}
+              {{ form.phone(class="form-control", autocomplete="tel") }}
+              {% for err in form.phone.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="submit" class="btn btn-emerald px-4" data-loading-text="Saving...">
+                {{ form.submit.label.text }}
+              </button>
+              <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-forest">Change Password</a>
+              <a href="{{ url_for(current_user.dashboard_endpoint()) }}" class="btn btn-light border">Back to Workspace</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

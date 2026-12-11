@@ -1,0 +1,83 @@
+{% extends "layouts/base.html" %}
+{% from "citizen/_wizard_progress.html" import wizard_progress %}
+{% block title %}Step 3: Select Location — Report an Issue | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        {{ wizard_progress(3) }}
+
+        <div class="ig-card p-4 p-md-5">
+          <span class="ig-eyebrow mb-2">Step 3 of 4 &bull; Issue Location</span>
+          <h1 class="h3 fw-bold mb-2">Where Is the Problem Located?</h1>
+          <p class="text-slate small mb-4">
+            Detect your current position with GPS or place the pin manually on the map. You can
+            drag the marker to adjust the exact spot.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <button type="button" id="ig-btn-gps" class="btn btn-emerald px-4 py-2 d-inline-flex align-items-center gap-2">
+              <i data-lucide="locate-fixed" style="width:18px;height:18px;"></i>
+              <span>Use My Current Location</span>
+            </button>
+            <button type="button" id="ig-btn-manual" class="btn btn-outline-forest px-4 py-2 d-inline-flex align-items-center gap-2">
+              <i data-lucide="map-pin" style="width:18px;height:18px;"></i>
+              <span>Select Location Manually</span>
+            </button>
+          </div>
+
+          <div id="ig-geo-status" class="small text-slate mb-3" role="status" aria-live="polite">
+            Note: Browser GPS detection requires a secure context (HTTPS or localhost) and location permission.
+          </div>
+
+          <div id="ig-wizard-map" class="ig-map-container mb-4" style="height:340px;"
+               aria-label="Interactive location picker map"></div>
+
+          <form method="post" action="{{ url_for('citizen.report_step3') }}" data-ig-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-3">
+              <label for="address_text" class="form-label fw-semibold">Street Address or Nearby Landmark</label>
+              <input id="address_text" type="text" name="address_text" class="form-control form-control-lg" required
+                     value="{{ draft.get('address_text', '') }}"
+                     placeholder="e.g., Outside 45 Oakridge Avenue near Bus Stop 4">
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-4">
+                <label for="ward_or_zone" class="form-label small fw-semibold">Neighborhood / Zone (Optional)</label>
+                <input id="ward_or_zone" type="text" name="ward_or_zone" class="form-control"
+                       value="{{ draft.get('ward_or_zone', '') }}" placeholder="e.g., Central Sector">
+              </div>
+              <div class="col-md-4">
+                <label for="latitude" class="form-label small fw-semibold">Latitude</label>
+                <input id="latitude" type="number" step="any" name="latitude" class="form-control" required
+                       value="{{ draft.get('latitude') if draft.get('latitude') is not none else '31.5204' }}">
+              </div>
+              <div class="col-md-4">
+                <label for="longitude" class="form-label small fw-semibold">Longitude</label>
+                <input id="longitude" type="number" step="any" name="longitude" class="form-control" required
+                       value="{{ draft.get('longitude') if draft.get('longitude') is not none else '74.3587' }}">
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <a href="{{ url_for('citizen.report_step2') }}" class="btn btn-outline-forest">&larr; Back to Details</a>
+              <button type="submit" class="btn btn-emerald btn-lg px-4" data-loading-text="Checking duplicates...">
+                Review &amp; Continue &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/citizen-wizard.js') }}"></script>
+{% endblock %}

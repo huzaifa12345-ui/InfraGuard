@@ -1,0 +1,145 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Field Worker Home — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width:980px;">
+    <!-- Mobile-First Touch Navigation -->
+    <nav aria-label="Worker workspace navigation" class="d-flex flex-wrap gap-2 mb-4 pb-3 border-bottom">
+      <a href="{{ url_for('worker.dashboard') }}" class="btn btn-emerald px-3 d-inline-flex align-items-center" style="min-height:44px;">My Tasks</a>
+      <a href="{{ url_for('worker.work_history') }}" class="btn btn-outline-forest px-3 d-inline-flex align-items-center" style="min-height:44px;">Work History</a>
+      <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-forest px-3 d-inline-flex align-items-center" style="min-height:44px;">Profile</a>
+    </nav>
+
+    <!-- Welcome & Availability Control -->
+    <div class="ig-card p-4 mb-4 bg-mint border-0">
+      <div class="row align-items-center gy-3">
+        <div class="col-md-7">
+          <div class="small fw-bold text-uppercase" style="color:var(--ig-emerald);">Field Maintenance Crew</div>
+          <h1 class="h3 fw-bold mb-1">Hello, {{ current_user.full_name.split(' ')[0] }}</h1>
+          <div class="small text-slate">
+            {% if profile %}
+              ID: <strong>{{ profile.employee_code }}</strong> &bull; {{ profile.service_zone }} &bull; {{ profile.specialization }}
+            {% endif %}
+          </div>
+        </div>
+        {% if profile %}
+        <div class="col-md-5">
+          <form method="post" action="{{ url_for('worker.update_availability') }}" class="d-flex gap-2 align-items-center justify-content-md-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="worker-avail" class="visually-hidden">Availability status</label>
+            <select id="worker-avail" name="availability_status" class="form-select" style="min-height:48px;max-width:170px;">
+              {% for st in permitted_states %}
+                <option value="{{ st }}" {% if profile.availability_status == st %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-emerald px-3" style="min-height:48px;">Update</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Returned Task Urgent Alert -->
+    {% if returned_assignments %}
+    <div class="alert alert-warning border-warning p-3 mb-4" role="alert">
+      <div class="fw-bold mb-1">Action Required: {{ returned_assignments|length }} Task{{ 's' if returned_assignments|length > 1 else '' }} Returned for Correction</div>
+      <div class="small">Review administrator remarks and upload updated repair evidence below.</div>
+    </div>
+    {% endif %}
+
+    <!-- 4 Clear Live DB Metric Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="ig-card p-3 h-100">
+          <div class="ig-stat-label">Assigned</div>
+          <div class="ig-stat-value">{{ stats.assigned_tasks }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ig-card p-3 h-100">
+          <div class="ig-stat-label">Active Repair</div>
+          <div class="ig-stat-value" style="color:var(--ig-royal);">{{ stats.active_maintenance }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ig-card p-3 h-100">
+          <div class="ig-stat-label">Awaiting Verify</div>
+          <div class="ig-stat-value text-warning">{{ stats.awaiting_verification }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="ig-card p-3 h-100">
+          <div class="ig-stat-label">Completed</div>
+          <div class="ig-stat-value" style="color:var(--ig-emerald);">{{ stats.completed_tasks }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Assigned & Active Task Cards (Large Touch Targets) -->
+    <h2 class="h5 fw-bold mb-3">Your Active Field Tasks</h2>
+    {% if assignments %}
+      <div class="d-flex flex-column gap-3 mb-4">
+        {% for a in assignments %}
+        <article class="ig-card p-4 {% if a.complaint.status == 'Returned for Correction' %}border-warning border-2{% endif %}">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <span class="fw-bold">{{ a.complaint.reference_code }}</span>
+              <span class="badge text-bg-light border ms-1">{{ a.complaint.priority }}</span>
+            </div>
+            <div>{{ render_status_badge(a.complaint.status) }}</div>
+          </div>
+          <h3 class="h5 fw-bold mb-1">{{ a.complaint.title }}</h3>
+          <p class="small text-slate mb-2">
+            <strong>{{ a.complaint.category }}</strong> &bull; {{ a.complaint.address_text }}
+          </p>
+          {% if a.instructions %}
+            <p class="small bg-surface p-2 rounded border mb-3">
+              <strong>Instructions:</strong> {{ a.instructions }}
+            </p>
+          {% endif %}
+          <a href="{{ url_for('worker.task_detail', assignment_id=a.id) }}"
+             class="btn btn-emerald w-100 py-3 fw-semibold" style="min-height:48px;">
+            Open Task &amp; Update Status &rarr;
+          </a>
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="ig-card p-4 text-center mb-4">
+        <p class="fw-semibold mb-1">No active field tasks right now.</p>
+        <p class="small text-slate mb-0">Keep your availability set to <strong>Available</strong> to receive new dispatches.</p>
+      </div>
+    {% endif %}
+
+    <!-- Important Notifications -->
+    <div class="ig-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">
+          Notifications
+          {% if unread_count > 0 %}<span class="badge rounded-pill text-bg-success ms-1">{{ unread_count }}</span>{% endif %}
+        </h2>
+        {% if unread_count > 0 %}
+        <form method="post" action="{{ url_for('worker.mark_notifications_read') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="color:var(--ig-emerald);">Mark all read</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if notifications %}
+        <ul class="list-group list-group-flush small">
+          {% for n in notifications %}
+          <li class="list-group-item px-0 py-2 {% if not n.is_read %}fw-semibold{% endif %}">
+            <div>{{ n.title }}</div>
+            <div class="text-slate fw-normal">{{ n.message }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-slate mb-0">No notifications yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

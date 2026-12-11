@@ -1,0 +1,88 @@
+{% extends "layouts/base.html" %}
+{% from "citizen/_wizard_progress.html" import wizard_progress %}
+{% block title %}Step 2: Describe the Problem — Report an Issue | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        {{ wizard_progress(2) }}
+
+        <div class="ig-card p-4 p-md-5">
+          <span class="ig-eyebrow mb-2">Step 2 of 4 &bull; Issue Details</span>
+          <h1 class="h3 fw-bold mb-2">Describe the Problem</h1>
+          <p class="text-slate small mb-4">
+            Confirm or adjust the suggested category and add a brief description. Your account
+            details are already attached automatically.
+          </p>
+
+          <form method="post" action="{{ url_for('citizen.report_step2') }}" enctype="multipart/form-data" data-ig-loading-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold d-block">Main Category</label>
+              <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-label="Main infrastructure category">
+                <input type="radio" class="btn-check" name="service_group" id="grp-road" value="Road"
+                       {% if draft.get('service_group', 'Road') == 'Road' %}checked{% endif %}>
+                <label class="btn btn-outline-forest px-4 py-2" for="grp-road">Road Issue</label>
+
+                <input type="radio" class="btn-check" name="service_group" id="grp-drainage" value="Drainage"
+                       {% if draft.get('service_group') == 'Drainage' %}checked{% endif %}>
+                <label class="btn btn-outline-forest px-4 py-2" for="grp-drainage">Drainage Issue</label>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="issue_type" class="form-label fw-semibold">Specific Issue Type</label>
+              <select id="issue_type" name="issue_type" class="form-select form-select-lg" required
+                      data-road-types='{{ road_types|tojson }}'
+                      data-drainage-types='{{ drainage_types|tojson }}'
+                      data-selected-type="{{ draft.get('issue_type', 'Pothole') }}">
+                {% set active_list = road_types if draft.get('service_group', 'Road') == 'Road' else drainage_types %}
+                {% for t in active_list %}
+                  <option value="{{ t }}" {% if draft.get('issue_type') == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <label for="description" class="form-label fw-semibold mb-0">Short Description</label>
+                <button type="button" id="ig-suggest-category-btn"
+                        class="btn btn-outline-forest btn-sm"
+                        data-suggest-url="{{ url_for('citizen.suggest_category_from_text') }}"
+                        data-csrf="{{ csrf_token() }}">
+                  Suggest Category from Description
+                </button>
+              </div>
+              <textarea id="description" name="description" rows="4" class="form-control" required minlength="10" maxlength="1000"
+                        placeholder="Briefly describe the size, hazard, or obstruction (e.g., deep pothole near school crosswalk)...">{{ draft.get('description', '') }}</textarea>
+              <div id="ig-text-suggest-status" class="form-text" role="status" aria-live="polite">
+                Minimum 10 characters. Suggestions from our text model are always editable.
+              </div>
+            </div>
+
+            <div class="mb-4 p-3 rounded-3 bg-surface border">
+              <label for="extra_photo" class="form-label fw-semibold small mb-1">Optional Additional Photograph</label>
+              <input id="extra_photo" type="file" name="extra_photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+              <div class="form-text">Add another angle if helpful (optional, max 10 MB).</div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <a href="{{ url_for('citizen.report_step1') }}" class="btn btn-outline-forest">&larr; Back to Photo</a>
+              <button type="submit" class="btn btn-emerald btn-lg px-4" data-loading-text="Saving...">
+                Continue to Location &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/citizen-wizard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Assignments — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Assignments</li>{% endblock %}
+
+{% block admin_content %}
+<h1 class="h3 fw-bold mb-1">Task Assignments</h1>
+<p class="small text-slate mb-4">Dispatch approved complaints to available field crews and review active assignments.</p>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-3">Approved &amp; Ready for Dispatch</h2>
+      {% if ready_complaints %}
+      <div class="list-group list-group-flush small">
+        {% for c in ready_complaints %}
+        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-bold">{{ c.reference_code }} &bull; {{ c.priority }}</div>
+            <div>{{ c.title }}</div>
+            <div class="text-slate">{{ c.category }} &bull; {{ c.ward_or_zone or 'General' }}</div>
+          </div>
+          <a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="btn btn-emerald btn-sm">Assign / Reassign</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small text-slate mb-0">No approved complaints are currently awaiting assignment.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-3">Active Field Assignments</h2>
+      {% if active_assignments %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Complaint</th><th>Worker</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for a in active_assignments %}
+            <tr>
+              <td class="fw-bold">{{ a.complaint.reference_code }}</td>
+              <td>{{ a.worker_profile.employee_code }} ({{ a.worker_profile.user.full_name }})</td>
+              <td>{{ render_status_badge(a.complaint.status) }}</td>
+              <td class="text-end"><a href="{{ url_for('admin.complaint_detail', complaint_id=a.complaint_id) }}" class="btn btn-outline-forest btn-sm">Manage</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-slate mb-0">No active field assignments.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Work History — Field Workspace | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4">
+  <div class="container" style="max-width:980px;">
+    <nav aria-label="Worker workspace navigation" class="d-flex flex-wrap gap-2 mb-4 pb-3 border-bottom">
+      <a href="{{ url_for('worker.dashboard') }}" class="btn btn-outline-forest px-3 py-2">My Tasks</a>
+      <a href="{{ url_for('worker.work_history') }}" class="btn btn-emerald px-3 py-2">Work History</a>
+      <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-forest px-3 py-2">Profile</a>
+    </nav>
+
+    <h1 class="h3 fw-bold mb-1">Completed Work History</h1>
+    <p class="small text-slate mb-4">Review your completed assignments, verification outcomes, and maintenance records.</p>
+
+    <form method="get" action="{{ url_for('worker.work_history') }}" class="ig-card p-3 mb-4">
+      <div class="row g-2 align-items-end">
+        <div class="col-sm-6">
+          <label for="hist-q" class="form-label small fw-semibold mb-1">Search</label>
+          <input id="hist-q" type="search" name="q" value="{{ q }}" class="form-control" placeholder="Reference code or address...">
+        </div>
+        <div class="col-sm-4">
+          <label for="hist-cat" class="form-label small fw-semibold mb-1">Issue Type</label>
+          <select id="hist-cat" name="category" class="form-select">
+            <option value="all">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-2 d-grid">
+          <button type="submit" class="btn btn-emerald">Filter</button>
+        </div>
+      </div>
+    </form>
+
+    {% if records %}
+    <div class="d-flex flex-column gap-3">
+      {% for r in records %}
+      <div class="ig-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <strong>{{ r.complaint.reference_code }}</strong>
+            {{ render_status_badge(r.complaint.status) }}
+          </div>
+          <div class="fw-semibold">{{ r.complaint.category }} &mdash; {{ r.complaint.title }}</div>
+          <div class="small text-slate">
+            Completed: {{ r.completed_at.strftime('%Y-%m-%d %H:%M UTC') if r.completed_at else (r.complaint.resolved_at.strftime('%Y-%m-%d') if r.complaint.resolved_at else 'Recorded') }}
+          </div>
+        </div>
+        <a href="{{ url_for('worker.task_detail', assignment_id=r.id) }}" class="btn btn-outline-forest py-2 px-3">
+          View Record
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="ig-card p-5 text-center">
+      <p class="fw-semibold mb-1">No completed work history found.</p>
+      <p class="small text-slate mb-0">Completed and verified tasks will appear here automatically.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

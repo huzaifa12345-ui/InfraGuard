@@ -1,0 +1,79 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Analytics — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Analytics</li>{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Infrastructure Analytics</h1>
+    <p class="small text-slate mb-0">Calculated directly from SQLite records ({{ total_filtered }} complaints in selected range).</p>
+  </div>
+  <form method="get" action="{{ url_for('admin.analytics') }}" class="d-flex flex-wrap gap-2 align-items-end small">
+    <div><label class="form-label mb-1">From</label><input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm"></div>
+    <div><label class="form-label mb-1">To</label><input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm"></div>
+    <button type="submit" class="btn btn-emerald btn-sm">Apply Dates</button>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6"><div class="ig-card p-4"><h2 class="h6 fw-bold mb-3">Complaint Status Distribution</h2><canvas id="chart-status" height="220" role="img" aria-label="Bar chart of complaint status distribution"></canvas></div></div>
+  <div class="col-lg-6"><div class="ig-card p-4"><h2 class="h6 fw-bold mb-3">Road vs. Drainage Issues</h2><canvas id="chart-domain" height="220" role="img" aria-label="Doughnut chart comparing road and drainage issues"></canvas></div></div>
+  <div class="col-lg-6"><div class="ig-card p-4"><h2 class="h6 fw-bold mb-3">Monthly Complaint Trends</h2><canvas id="chart-monthly" height="220" role="img" aria-label="Line chart of monthly complaint trends"></canvas></div></div>
+  <div class="col-lg-6"><div class="ig-card p-4"><h2 class="h6 fw-bold mb-3">Worker Workload (Active vs. Completed)</h2><canvas id="chart-workers" height="220" role="img" aria-label="Bar chart of worker active and completed tasks"></canvas></div></div>
+</div>
+
+<!-- Accessible Table Alternative & Metric Definitions -->
+<div class="ig-card p-4">
+  <h2 class="h6 fw-bold mb-3">Accessible Data Summary &amp; Metric Definitions</h2>
+  <p class="small text-slate">
+    <strong>Resolution Rate:</strong> Resolved complaints divided by total complaints ({{ stats.resolution_rate }}%).
+    <strong>Average Resolution Time:</strong> Mean elapsed hours between submission and administrator approval ({{ (stats.avg_resolution_hours ~ ' hours') if stats.avg_resolution_hours is not none else 'N/A — no resolved timestamps yet' }}).
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm small mb-0">
+      <thead class="table-light"><tr><th>Status</th><th>Count</th></tr></thead>
+      <tbody>
+        {% for st, cnt in status_counts.items() %}
+        <tr><td>{{ st }}</td><td>{{ cnt }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  (function initAdminCharts() {
+    if (typeof Chart === "undefined") return;
+    const d = {{ chart_data|tojson }};
+    new Chart(document.getElementById("chart-status"), {
+      type: "bar",
+      data: { labels: d.status_labels, datasets: [{ label: "Complaints", data: d.status_values, backgroundColor: "#087F5B" }] },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    new Chart(document.getElementById("chart-domain"), {
+      type: "doughnut",
+      data: { labels: d.domain_labels, datasets: [{ data: d.domain_values, backgroundColor: ["#087F5B", "#2563EB"] }] },
+      options: { responsive: true }
+    });
+    new Chart(document.getElementById("chart-monthly"), {
+      type: "line",
+      data: { labels: d.monthly_labels, datasets: [{ label: "Reports / Month", data: d.monthly_values, borderColor: "#087F5B", tension: 0.25 }] },
+      options: { responsive: true, scales: { y: { beginAtZero: true, grace: "15%" } } }
+    });
+    new Chart(document.getElementById("chart-workers"), {
+      type: "bar",
+      data: {
+        labels: d.worker_labels,
+        datasets: [
+          { label: "Active", data: d.worker_active, backgroundColor: "#F59E0B" },
+          { label: "Completed", data: d.worker_completed, backgroundColor: "#087F5B" }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true, grace: "15%" } } }
+    });
+  })();
+</script>
+{% endblock %}

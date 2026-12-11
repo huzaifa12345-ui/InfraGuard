@@ -1,0 +1,672 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+
+{% block title %}{{ APP_NAME }} — Better Roads. Safer Communities.{% endblock %}
+
+{% block content %}
+<!-- ======================================================================
+     1. SPLIT-SCREEN HERO + INTERACTIVE 3D MINIATURE CITY
+     ====================================================================== -->
+<section class="ig-hero" aria-labelledby="hero-heading">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-5">
+        <span class="ig-eyebrow mb-3">
+          <i data-lucide="sparkles" style="width:15px;height:15px;"></i>
+          SMARTER INFRASTRUCTURE MANAGEMENT
+        </span>
+        <h1 id="hero-heading" class="ig-hero-headline mb-3">
+          Better Roads.<br>
+          <span class="accent">Safer Communities.</span>
+        </h1>
+        <p class="lead text-slate mb-4" style="font-size:1.08rem;">
+          Report road and drainage problems, track maintenance progress and help build a safer,
+          better-connected community.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('public.report_entry') }}" class="btn btn-emerald btn-lg px-4 d-inline-flex align-items-center gap-2">
+            <i data-lucide="camera" style="width:18px;height:18px;"></i>
+            <span>Report an Issue</span>
+          </a>
+          <a href="#how-it-works" class="btn btn-outline-forest btn-lg px-4 d-inline-flex align-items-center gap-2">
+            <span>See How It Works</span>
+            <i data-lucide="arrow-down" style="width:16px;height:16px;"></i>
+          </a>
+        </div>
+
+        <div class="ig-trust-pill">
+          <i data-lucide="lock" style="width:15px;height:15px;color:var(--ig-emerald);"></i>
+          <span>Private photo storage &amp; neighborhood-level public map privacy.</span>
+        </div>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="ig-3d-stage" aria-label="Interactive 3D miniature city demonstration">
+          <div id="living-city-canvas" class="ig-3d-canvas"></div>
+
+          <!-- Static SVG fallback when WebGL is unavailable -->
+          <div id="hero-webgl-fallback" class="p-4 text-center d-flex flex-column justify-content-center align-items-center h-100" hidden>
+            <img src="{{ url_for('static', filename='images/logo-light.svg') }}" alt="InfraGuard" width="180" height="38" class="mb-3">
+            <p class="small text-slate mb-0" style="max-width:360px;">
+              Interactive 3D view requires WebGL. You can still explore the live issue map,
+              track complaints, and submit reports seamlessly.
+            </p>
+          </div>
+
+          <div class="ig-3d-controls">
+            <button type="button" id="hero-3d-toggle" class="ig-3d-btn" aria-pressed="false">
+              <i data-lucide="pause" style="width:14px;height:14px;"></i>
+              <span>Pause 3D</span>
+            </button>
+          </div>
+
+          <!-- Clickable Marker Info Panel -->
+          <div id="hero-marker-panel" class="ig-marker-panel" role="dialog" aria-labelledby="marker-panel-title" hidden>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span id="marker-panel-badge" class="ig-badge ig-badge-neutral">Issue</span>
+              <button type="button" id="marker-panel-close" class="btn-close btn-sm" aria-label="Close marker details"></button>
+            </div>
+            <h2 id="marker-panel-title" class="h6 fw-bold mb-1">Infrastructure Marker</h2>
+            <p id="marker-panel-body" class="small text-slate mb-2"></p>
+            <div class="small text-slate fst-italic">Illustrative demonstration marker</div>
+          </div>
+
+          <div class="ig-3d-caption">
+            <div class="d-flex flex-wrap align-items-center gap-3">
+              <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#DC2626;"></span>Reported</span>
+              <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#F59E0B;"></span>In Progress</span>
+              <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#087F5B;"></span>Resolved</span>
+              <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#2563EB;"></span>Drainage</span>
+            </div>
+            <span class="opacity-75">Illustrative 3D demo &mdash; click markers to inspect</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     2. TRUST & DATABASE-DERIVED STATISTICS SECTION
+     ====================================================================== -->
+<section class="ig-stats-bar" aria-labelledby="stats-heading">
+  <div class="container">
+    <h2 id="stats-heading" class="visually-hidden">Live Database Statistics</h2>
+    <div class="row g-3">
+      <div class="col-6 col-lg-3" data-ig-reveal>
+        <div class="ig-stat-card">
+          <div class="ig-stat-value" data-count-target="{{ stats.total_reports }}" data-count-decimals="0">
+            {{ stats.total_reports }}
+          </div>
+          <div class="ig-stat-label">Total Complaints</div>
+          <div class="small text-slate">
+            {{ 'Recorded in SQLite' if stats.total_reports > 0 else 'No reports recorded yet' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3" data-ig-reveal>
+        <div class="ig-stat-card">
+          <div class="ig-stat-value" style="color:var(--ig-emerald);" data-count-target="{{ stats.resolved_reports }}" data-count-decimals="0">
+            {{ stats.resolved_reports }}
+          </div>
+          <div class="ig-stat-label">Resolved Complaints</div>
+          <div class="small text-slate">Verified by administrators</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3" data-ig-reveal>
+        <div class="ig-stat-card">
+          <div class="ig-stat-value" style="color:var(--ig-royal);" data-count-target="{{ stats.active_maintenance_tasks }}" data-count-decimals="0">
+            {{ stats.active_maintenance_tasks }}
+          </div>
+          <div class="ig-stat-label">Active Maintenance Tasks</div>
+          <div class="small text-slate">Assigned to field crews</div>
+        </div>
+      </div>
+
+      <div class="col-6 col-lg-3" data-ig-reveal>
+        <div class="ig-stat-card">
+          <div class="ig-stat-value" data-count-target="{{ stats.resolution_rate }}" data-count-decimals="1" data-count-suffix="%">
+            {{ stats.resolution_rate }}%
+          </div>
+          <div class="ig-stat-label">Resolution Rate</div>
+          <div class="small text-slate">
+            {{ 'Derived from live records' if stats.total_reports > 0 else 'Awaiting initial reports' }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     3. INFRASTRUCTURE SERVICES SECTION
+     ====================================================================== -->
+<section id="services" class="ig-section bg-white" aria-labelledby="services-heading">
+  <div class="container">
+    <div class="row justify-content-center text-center mb-5">
+      <div class="col-lg-7">
+        <span class="ig-eyebrow mb-2">Core Civic Scope</span>
+        <h2 id="services-heading" class="display-6 fw-bold mb-3">
+          Two Essential Services. One Connected Platform.
+        </h2>
+        <p class="text-slate mb-0">
+          Focused specifically on surface roadways and urban drainage networks so every report
+          reaches the right maintenance team quickly.
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Road Maintenance Panel -->
+      <div class="col-lg-6" id="service-road" data-ig-reveal>
+        <article class="ig-service-panel">
+          <div class="ig-service-visual ig-service-visual-road" aria-hidden="true">
+            <svg viewBox="0 0 360 150" width="320" height="140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="34" width="320" height="82" rx="14" fill="#334155"/>
+              <line x1="42" y1="75" x2="88" y2="75" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+              <line x1="112" y1="75" x2="158" y2="75" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+              <line x1="205" y1="75" x2="250" y2="75" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+              <line x1="274" y1="75" x2="318" y2="75" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="182" cy="86" rx="28" ry="15" fill="#0F172A" stroke="#DC2626" stroke-width="3"/>
+              <circle cx="182" cy="40" r="14" fill="#DC2626"/>
+              <path d="M182 33V41M182 45.5V46.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="246" y="46" width="54" height="24" rx="5" fill="#087F5B"/>
+              <rect x="284" y="49" width="16" height="18" rx="3" fill="#F59E0B"/>
+            </svg>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i data-lucide="construction" style="width:20px;height:20px;color:var(--ig-emerald);"></i>
+            <h3 class="h4 fw-bold mb-0">Road Maintenance</h3>
+          </div>
+          <p class="text-slate small mb-3">
+            Keep daily commutes, pedestrian crossings, and neighborhood streets safe by reporting
+            surface deterioration early.
+          </p>
+          <ul class="list-unstyled small d-flex flex-column gap-2 mb-4">
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-emerald);"></i>Potholes and deep asphalt cavities</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-emerald);"></i>Cracked roads and fatigue fracturing</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-emerald);"></i>Damaged surfaces and uneven subsidence</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-emerald);"></i>Road safety hazards and broken curbs</li>
+          </ul>
+          <div class="mt-auto">
+            <a href="{{ url_for('public.report_entry') }}" class="btn btn-emerald d-inline-flex align-items-center gap-2">
+              <span>Report a Road Issue</span>
+              <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <!-- Drainage Maintenance Panel -->
+      <div class="col-lg-6" id="service-drainage" data-ig-reveal>
+        <article class="ig-service-panel">
+          <div class="ig-service-visual ig-service-visual-drainage" aria-hidden="true">
+            <svg viewBox="0 0 360 150" width="320" height="140" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="34" width="320" height="24" rx="6" fill="#475569"/>
+              <rect x="20" y="58" width="320" height="62" rx="10" fill="#CBD5E1"/>
+              <rect x="35" y="76" width="290" height="26" rx="13" fill="#2563EB"/>
+              <rect x="148" y="36" width="46" height="14" rx="3" fill="#94A3B8"/>
+              <rect x="155" y="50" width="32" height="52" rx="4" fill="#64748B"/>
+              <circle cx="235" cy="89" r="14" fill="#F59E0B"/>
+              <path d="M55 89H120M145 89H198" stroke="#DBEAFE" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10"/>
+            </svg>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <i data-lucide="droplets" style="width:20px;height:20px;color:var(--ig-royal);"></i>
+            <h3 class="h4 fw-bold mb-0">Drainage Maintenance</h3>
+          </div>
+          <p class="text-slate small mb-3">
+            Prevent localized flooding and protect street foundations by flagging stormwater
+            obstructions and damaged covers.
+          </p>
+          <ul class="list-unstyled small d-flex flex-column gap-2 mb-4">
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-royal);"></i>Blocked drains and sediment-filled grates</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-royal);"></i>Broken or missing drainage covers &amp; manholes</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-royal);"></i>Overflowing stormwater channels</li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--ig-royal);"></i>Waterlogged streets and curb pooling</li>
+          </ul>
+          <div class="mt-auto">
+            <a href="{{ url_for('public.report_entry') }}" class="btn btn-outline-forest d-inline-flex align-items-center gap-2">
+              <span>Report a Drainage Issue</span>
+              <i data-lucide="arrow-right" style="width:16px;height:16px;"></i>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     4. INTERACTIVE UNDERGROUND DRAINAGE 3D CUTAWAY
+     ====================================================================== -->
+<section class="ig-section bg-mint" aria-labelledby="drainage-3d-heading">
+  <div class="container">
+    <div class="row align-items-center gy-4">
+      <div class="col-lg-5" data-ig-reveal>
+        <span class="ig-eyebrow mb-2">Subsurface Context</span>
+        <h2 id="drainage-3d-heading" class="h2 fw-bold mb-3">
+          See Below the Street Surface
+        </h2>
+        <p class="text-slate mb-3">
+          Roadways and stormwater pipes share the same corridor. Toggle between the street surface
+          and the underground cutaway to inspect chambers, flowing drainage pipes, and a blocked section.
+        </p>
+        <p class="small text-slate mb-4 p-3 rounded-3 bg-white border">
+          <strong>Inspection Note:</strong> When drainage blockages and nearby road damage appear
+          close together, engineers may schedule a combined inspection—without assuming that one
+          necessarily caused the other.
+        </p>
+        <button type="button" id="drainage-view-toggle" class="btn btn-emerald px-4" aria-pressed="true">
+          Switch to Surface View
+        </button>
+      </div>
+
+      <div class="col-lg-7" data-ig-reveal>
+        <div class="ig-sub-3d-stage" aria-label="Interactive 3D underground drainage cutaway">
+          <div id="drainage-cutaway-canvas" class="ig-3d-canvas"></div>
+          <div id="drainage-fallback" class="p-4 text-center d-flex align-items-center justify-content-center h-100" hidden>
+            <p class="small text-slate mb-0">
+              3D cutaway illustration unavailable on this device. Nearby road and drainage issues can still be linked for joint inspection.
+            </p>
+          </div>
+          <div class="ig-3d-caption">
+            <span id="drainage-mode-label">Underground Cutaway Active — Pipes &amp; Blockage Visible</span>
+            <span class="opacity-75">Illustrative 3D Cutaway</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     5. ANIMATED HOW-IT-WORKS (4-STAGE 3D ROAD REPAIR LIFECYCLE)
+     ====================================================================== -->
+<section id="how-it-works" class="ig-section bg-white" aria-labelledby="how-heading">
+  <div class="container">
+    <div class="row justify-content-between align-items-end gy-3 mb-4">
+      <div class="col-lg-7">
+        <span class="ig-eyebrow mb-2">Server-Enforced Lifecycle</span>
+        <h2 id="how-heading" class="display-6 fw-bold mb-2">How InfraGuard Works</h2>
+        <p class="text-slate mb-0">
+          Every report follows an audited four-stage workflow from citizen submission to
+          administrator-verified completion.
+        </p>
+      </div>
+      <div class="col-lg-5 d-flex justify-content-lg-end gap-2">
+        <button type="button" id="lifecycle-prev" class="btn btn-outline-forest btn-sm px-3">Previous</button>
+        <button type="button" id="lifecycle-play" class="btn btn-emerald btn-sm px-3" aria-pressed="false">Play</button>
+        <button type="button" id="lifecycle-next" class="btn btn-outline-forest btn-sm px-3">Next</button>
+      </div>
+    </div>
+
+    <div class="row g-4 align-items-center">
+      <div class="col-lg-5 d-flex flex-column gap-2">
+        <button type="button" class="ig-stage-pill is-active" data-lifecycle-stage="0" aria-current="step">
+          <div class="small fw-bold" style="color:var(--ig-emerald);">STAGE 01</div>
+          <div class="fw-bold">Report</div>
+          <div class="small text-slate">Upload a road or drainage photo, confirm category, and pin location.</div>
+        </button>
+        <button type="button" class="ig-stage-pill" data-lifecycle-stage="1" aria-current="false">
+          <div class="small fw-bold" style="color:var(--ig-emerald);">STAGE 02</div>
+          <div class="fw-bold">Review</div>
+          <div class="small text-slate">Administrator verifies relevance, checks duplicates, sets priority, and assigns crew.</div>
+        </button>
+        <button type="button" class="ig-stage-pill" data-lifecycle-stage="2" aria-current="false">
+          <div class="small fw-bold" style="color:var(--ig-emerald);">STAGE 03</div>
+          <div class="fw-bold">Repair</div>
+          <div class="small text-slate">Field worker accepts task, performs repair, logs progress, and uploads evidence.</div>
+        </button>
+        <button type="button" class="ig-stage-pill" data-lifecycle-stage="3" aria-current="false">
+          <div class="small fw-bold" style="color:var(--ig-emerald);">STAGE 04</div>
+          <div class="fw-bold">Resolve</div>
+          <div class="small text-slate">Administrator verifies repair evidence and closes the complaint as Resolved.</div>
+        </button>
+      </div>
+
+      <div class="col-lg-7">
+        <div class="ig-sub-3d-stage" aria-label="Animated 3D road repair lifecycle demonstration">
+          <div id="lifecycle-3d-canvas" class="ig-3d-canvas"></div>
+          <div class="ig-3d-caption">
+            <div>
+              <strong id="lifecycle-stage-title" class="d-block text-white">1. Report — Photo-First Submission</strong>
+              <span id="lifecycle-stage-desc" class="opacity-75">Synchronized lifecycle explanation.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     6. PUBLIC ISSUE MAP (ACCESSIBLE LEAFLET + LIST ALTERNATIVE)
+     ====================================================================== -->
+<section id="issue-map" class="ig-section bg-surface border-top border-bottom" aria-labelledby="map-heading">
+  <div class="container">
+    <div class="row align-items-end gy-3 mb-4">
+      <div class="col-lg-7">
+        <span class="ig-eyebrow mb-2">Open Civic Visibility</span>
+        <h2 id="map-heading" class="display-6 fw-bold mb-2">Public Issue Map</h2>
+        <p class="text-slate mb-0">
+          Explore privacy-safe road and drainage reports across the demonstration district.
+          Personal details and private photographs are never displayed publicly.
+        </p>
+      </div>
+      <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+        <button type="button" id="btn-view-map" class="btn btn-emerald btn-sm px-3" aria-pressed="true">Map View</button>
+        <button type="button" id="btn-view-list" class="btn btn-outline-forest btn-sm px-3" aria-pressed="false">Accessible List View</button>
+      </div>
+    </div>
+
+    <div class="ig-card p-3 p-md-4">
+      <div class="row g-3 align-items-end mb-3">
+        <div class="col-sm-6 col-md-4">
+          <label for="map-filter-category" class="form-label small fw-semibold mb-1">Service Category</label>
+          <select id="map-filter-category" class="form-select form-select-sm">
+            <option value="all">All Road &amp; Drainage Issues</option>
+            <option value="road">Road Maintenance Only</option>
+            <option value="drainage">Drainage Maintenance Only</option>
+          </select>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <label for="map-filter-status" class="form-label small fw-semibold mb-1">Lifecycle Status</label>
+          <select id="map-filter-status" class="form-select form-select-sm">
+            <option value="all">All Statuses</option>
+            <option value="Pending Review">Pending Review</option>
+            <option value="Assigned">Assigned</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Awaiting Verification">Awaiting Verification</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="col-md-4 text-md-end">
+          <div class="d-inline-flex flex-wrap gap-3 small text-slate">
+            <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#DC2626;"></span>Reported</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#F59E0B;"></span>In Progress</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#087F5B;"></span>Resolved</span>
+            <span class="d-inline-flex align-items-center gap-1"><span class="ig-legend-dot" style="background:#2563EB;"></span>Drainage</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="ig-map-status" class="small text-slate mb-3" role="status" aria-live="polite">
+        Loading infrastructure issues...
+      </div>
+
+      <div id="ig-public-map" class="ig-map-container" data-endpoint="{{ url_for('public.public_map_issues') }}"
+           aria-label="Interactive OpenStreetMap of privacy-safe road and drainage issues"></div>
+      <div id="ig-map-list-view" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     7. CITIZEN BENEFITS — ASYMMETRICAL BENTO GRID
+     ====================================================================== -->
+<section class="ig-section bg-white" aria-labelledby="benefits-heading">
+  <div class="container">
+    <div class="row justify-content-center text-center mb-5">
+      <div class="col-lg-7">
+        <span class="ig-eyebrow mb-2">Designed for First-Time Users</span>
+        <h2 id="benefits-heading" class="display-6 fw-bold mb-2">Built Around Clarity and Proof</h2>
+        <p class="text-slate mb-0">
+          Every technical capability exists to make reporting effortless for citizens and
+          verifiable for maintenance teams.
+        </p>
+      </div>
+    </div>
+
+    <div class="ig-bento-grid">
+      <div class="ig-bento-item ig-bento-featured ig-bento-7" data-ig-reveal>
+        <i data-lucide="camera" style="width:26px;height:26px;color:#34D399;" class="mb-3"></i>
+        <h3 class="h4 fw-bold mb-2">Simple Photo-First Reporting</h3>
+        <p class="mb-0 opacity-75">
+          Start with a single photograph of the damaged road or blocked drain. Clear visual evidence
+          reduces guesswork and speeds up crew dispatch.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-mint ig-bento-5" data-ig-reveal>
+        <i data-lucide="scan-eye" style="width:26px;height:26px;color:var(--ig-emerald);" class="mb-3"></i>
+        <h3 class="h5 fw-bold mb-2">Intelligent Image Relevance Verification</h3>
+        <p class="small text-slate mb-0">
+          Automated checks confirm uploaded images show genuine road or drainage conditions,
+          blocking unrelated files while routing uncertain photos to manual review.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-4" data-ig-reveal>
+        <i data-lucide="map-pin" style="width:24px;height:24px;color:var(--ig-royal);" class="mb-3"></i>
+        <h3 class="h5 fw-bold mb-2">GPS &amp; Manual Location Selection</h3>
+        <p class="small text-slate mb-0">
+          Pin the exact problem spot with one-tap browser GPS or adjust manually on the OpenStreetMap canvas.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-4" data-ig-reveal>
+        <i data-lucide="copy-check" style="width:24px;height:24px;color:var(--ig-amber);" class="mb-3"></i>
+        <h3 class="h5 fw-bold mb-2">Duplicate Issue Detection</h3>
+        <p class="small text-slate mb-0">
+          Nearby similar complaints are surfaced automatically so neighbors can link to existing reports instead of fragmenting queues.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-4" data-ig-reveal>
+        <i data-lucide="bell-ring" style="width:24px;height:24px;color:var(--ig-emerald);" class="mb-3"></i>
+        <h3 class="h5 fw-bold mb-2">Transparent Complaint Tracking</h3>
+        <p class="small text-slate mb-0">
+          Follow every server-enforced status change from Pending Review to Resolved with persisted notifications.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-mint ig-bento-6" data-ig-reveal>
+        <i data-lucide="shield-check" style="width:24px;height:24px;color:var(--ig-emerald);" class="mb-3"></i>
+        <h3 class="h5 fw-bold mb-2">Verified Maintenance Evidence</h3>
+        <p class="small text-slate mb-0">
+          Field crews upload post-repair photographs that an administrator must review and approve before any complaint is marked Resolved.
+        </p>
+      </div>
+
+      <div class="ig-bento-item ig-bento-6 d-flex flex-column justify-content-center" data-ig-reveal>
+        <div class="small fw-bold text-uppercase mb-1" style="color:var(--ig-emerald);">Accountability by Design</div>
+        <h3 class="h5 fw-bold mb-2">Immutable Audit History</h3>
+        <p class="small text-slate mb-0">
+          Every transition records timestamp, responsible account, and remarks so civic decisions remain inspectable end to end.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     8. MOBILE REPORTING DEMONSTRATION (FLOATING SMARTPHONE)
+     ====================================================================== -->
+<section class="ig-section bg-mint border-top border-bottom" aria-labelledby="mobile-demo-heading">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6" data-ig-reveal>
+        <span class="ig-eyebrow mb-2">Guided Citizen Workflow</span>
+        <h2 id="mobile-demo-heading" class="display-6 fw-bold mb-3">
+          Report From Any Phone in Minutes
+        </h2>
+        <p class="text-slate mb-4">
+          Preview each step of the InfraGuard citizen submission interface below—or skip straight
+          to filing your report anytime.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Preview reporting steps">
+          <button type="button" class="btn btn-emerald btn-sm" data-phone-step="1" aria-pressed="true">1. Upload Photo</button>
+          <button type="button" class="btn btn-outline-forest btn-sm" data-phone-step="2" aria-pressed="false">2. Verify Relevance</button>
+          <button type="button" class="btn btn-outline-forest btn-sm" data-phone-step="3" aria-pressed="false">3. Issue Details</button>
+          <button type="button" class="btn btn-outline-forest btn-sm" data-phone-step="4" aria-pressed="false">4. Select Location</button>
+          <button type="button" class="btn btn-outline-forest btn-sm" data-phone-step="5" aria-pressed="false">5. Submitted</button>
+        </div>
+
+        <a href="{{ url_for('public.report_entry') }}" class="btn btn-emerald px-4">
+          Start a Real Report Now
+        </a>
+      </div>
+
+      <div class="col-lg-6" data-ig-reveal>
+        <div class="ig-phone-frame" aria-label="Smartphone interface preview">
+          <div class="ig-phone-screen">
+            <div class="ig-phone-notch"></div>
+            <div class="p-3 border-bottom bg-white d-flex justify-content-between align-items-center">
+              <strong class="small" style="color:var(--ig-forest);">InfraGuard Report</strong>
+              <span class="ig-badge ig-badge-resolved">Guided Flow</span>
+            </div>
+
+            <div class="p-3 flex-grow-1">
+              <div data-phone-screen="1">
+                <div class="small fw-bold text-slate mb-2">Step 1 of 5 &bull; Upload Photo</div>
+                <div class="p-4 text-center rounded-3 border bg-white mb-3">
+                  <i data-lucide="upload-cloud" style="width:32px;height:32px;color:var(--ig-emerald);" class="mb-2"></i>
+                  <div class="fw-semibold small">Tap to capture or upload</div>
+                  <div class="text-slate" style="font-size:0.75rem;">JPEG, PNG, WebP up to 10 MB</div>
+                </div>
+                <div class="small text-slate">Photos are stored privately outside public static directories.</div>
+              </div>
+
+              <div data-phone-screen="2" hidden>
+                <div class="small fw-bold text-slate mb-2">Step 2 of 5 &bull; Relevance Check</div>
+                <div class="p-3 rounded-3 bg-white border mb-3">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <i data-lucide="check-circle-2" style="width:18px;height:18px;color:var(--ig-emerald);"></i>
+                    <strong class="small">Road Surface Issue Detected</strong>
+                  </div>
+                  <div class="small text-slate">
+                    Confirmed relevant infrastructure image. Unrelated uploads are blocked; uncertain images enter manual review.
+                  </div>
+                </div>
+              </div>
+
+              <div data-phone-screen="3" hidden>
+                <div class="small fw-bold text-slate mb-2">Step 3 of 5 &bull; Issue Details</div>
+                <div class="p-3 rounded-3 bg-white border mb-2">
+                  <div class="small text-slate">Category</div>
+                  <div class="fw-semibold small">Pothole (Road Maintenance)</div>
+                </div>
+                <div class="p-3 rounded-3 bg-white border">
+                  <div class="small text-slate">Description</div>
+                  <div class="small">Deep asphalt cavity near crosswalk affecting eastbound cyclists.</div>
+                </div>
+              </div>
+
+              <div data-phone-screen="4" hidden>
+                <div class="small fw-bold text-slate mb-2">Step 4 of 5 &bull; Location &amp; Duplicates</div>
+                <div class="p-3 rounded-3 bg-white border mb-2 text-center">
+                  <i data-lucide="map-pin" style="width:26px;height:26px;color:var(--ig-royal);" class="mb-1"></i>
+                  <div class="fw-semibold small">GPS Pin Confirmed</div>
+                  <div class="small text-slate">Oakridge Avenue &bull; North Sector</div>
+                </div>
+                <div class="small text-success fw-medium">No active duplicate reports found within 150m.</div>
+              </div>
+
+              <div data-phone-screen="5" hidden>
+                <div class="small fw-bold text-slate mb-2">Step 5 of 5 &bull; Submitted</div>
+                <div class="p-4 rounded-3 bg-white border text-center">
+                  <i data-lucide="badge-check" style="width:36px;height:36px;color:var(--ig-emerald);" class="mb-2"></i>
+                  <div class="fw-bold mb-1">Report Received</div>
+                  <div class="small text-slate mb-2">Reference: <code>IG-2026-0005</code></div>
+                  <span class="ig-badge ig-badge-pending">Pending Review</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     9. ACCESSIBLE FAQ ACCORDION (8 REQUIRED QUESTIONS)
+     ====================================================================== -->
+<section id="faq" class="ig-section bg-white" aria-labelledby="faq-heading">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <div class="text-center mb-5">
+          <span class="ig-eyebrow mb-2">Common Questions</span>
+          <h2 id="faq-heading" class="display-6 fw-bold mb-2">Frequently Asked Questions</h2>
+          <p class="text-slate mb-0">Clear, honest answers about how InfraGuard works.</p>
+        </div>
+
+        {% set faqs = [
+          ("What is InfraGuard?", "InfraGuard is an intelligent civic technology web application designed to help citizens report road and drainage issues, assist administrators in verifying and assigning repairs, and allow maintenance workers to document completed work. It is a university Web Technology project and is not an officially affiliated government service."),
+          ("How do I report a road problem?", "Create a citizen account or sign in, click 'Report an Issue', upload a clear photograph of the road damage, confirm the category and brief description, select the location via GPS or on the map, and submit your report."),
+          ("What types of drainage problems can I report?", "You can report blocked stormwater drains, broken or missing drainage covers and manholes, overflowing drainage channels, and waterlogged streets or curbs."),
+          ("Why is my uploaded photograph rejected?", "InfraGuard checks uploaded images for file safety and infrastructure relevance. Clearly unrelated photos (such as portraits, indoor objects, or screenshots) are rejected from normal submission. Uncertain or low-visibility photos can enter a clearly labeled manual-review queue."),
+          ("What happens if someone already reported the same issue?", "During submission, InfraGuard checks nearby existing complaints for potential duplicates. If the same problem is already open, you can link to that report to stay notified without duplicating maintenance work."),
+          ("How do I track my complaint?", "Every submitted complaint receives a unique reference code (such as IG-2026-0001). You can track progress from your Citizen Workspace or look up anonymized lifecycle updates on the public Track Complaint page."),
+          ("Who verifies completed repairs?", "Field maintenance workers upload photographic evidence after completing repairs, moving the complaint to Awaiting Verification. Only an administrator can verify that evidence and mark the complaint as Resolved."),
+          ("Is my personal information protected?", "Public map views and the public tracker never expose citizen names, email addresses, phone numbers, or private photographs. Coordinates on the public map are rounded to neighborhood-level precision, and uploaded files are kept outside public static directories.")
+        ] %}
+
+        <div class="accordion" id="igFaqAccordion">
+          {% for q, a in faqs %}
+          <div class="accordion-item border rounded-3 mb-2 overflow-hidden">
+            <h3 class="accordion-header" id="faq-head-{{ loop.index }}">
+              <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fw-semibold" type="button"
+                      data-bs-toggle="collapse" data-bs-target="#faq-body-{{ loop.index }}"
+                      aria-expanded="{{ 'true' if loop.first else 'false' }}"
+                      aria-controls="faq-body-{{ loop.index }}">
+                {{ q }}
+              </button>
+            </h3>
+            <div id="faq-body-{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}"
+                 aria-labelledby="faq-head-{{ loop.index }}" data-bs-parent="#igFaqAccordion">
+              <div class="accordion-body text-slate small">
+                {{ a }}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================
+     10. FINAL CALL-TO-ACTION SECTION
+     ====================================================================== -->
+<section class="pb-5 bg-white" aria-labelledby="final-cta-heading">
+  <div class="container">
+    <div class="ig-final-cta" data-ig-reveal>
+      <div class="row align-items-center gy-4 position-relative" style="z-index:2;">
+        <div class="col-lg-8">
+          <h2 id="final-cta-heading" class="display-6 fw-bold mb-3">
+            Better Infrastructure Starts With One Report.
+          </h2>
+          <p class="lead mb-0 opacity-75" style="font-size:1.05rem;">
+            Help identify infrastructure problems and contribute to safer, better-maintained communities.
+          </p>
+        </div>
+        <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+          <a href="{{ url_for('public.report_entry') }}" class="btn btn-light btn-lg fw-semibold px-4" style="color:var(--ig-forest);">
+            Report an Issue
+          </a>
+          <a href="{{ url_for('public.track_complaint') }}" class="btn btn-outline-light btn-lg px-4">
+            Track My Complaints
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/living-city-hero.js') }}"></script>
+<script src="{{ url_for('static', filename='js/underground-drainage-3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/lifecycle-repair-3d.js') }}"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/public-map.js') }}"></script>
+{% endblock %}

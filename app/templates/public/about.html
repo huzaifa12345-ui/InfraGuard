@@ -1,0 +1,43 @@
+{% extends "layouts/base.html" %}
+{% block title %}How It Works — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="ig-card p-4 p-md-5">
+        <h1 class="h2 fw-bold mb-3">How InfraGuard Works</h1>
+        <p class="text-muted">
+          InfraGuard is a modular civic technology platform engineered for road and drainage
+          issue reporting, verification, assignment, and audited resolution.
+        </p>
+
+        <hr class="my-4">
+
+        <h2 class="h5 fw-bold mb-3">End-to-End Civic Lifecycle</h2>
+        <ol class="list-group list-group-numbered mb-4">
+          <li class="list-group-item">
+            <strong>Photo-First Submission &amp; Relevance Check:</strong> Citizens upload road or drainage photographs validated securely on the server.
+          </li>
+          <li class="list-group-item">
+            <strong>Geolocation &amp; Duplicate Prevention:</strong> Issues are mapped via GPS or manual pin selection and checked for nearby duplicates.
+          </li>
+          <li class="list-group-item">
+            <strong>Administrative Verification &amp; Dispatch:</strong> Administrators review severity, set priority, and assign available field crews.
+          </li>
+          <li class="list-group-item">
+            <strong>Field Repair &amp; Evidence Approval:</strong> Workers log progress and upload repair evidence; complaints resolve only after admin verification.
+          </li>
+        </ol>
+
+        <h2 class="h5 fw-bold mb-2">Accessibility &amp; Academic Disclaimer</h2>
+        <p class="small text-muted mb-0">
+          InfraGuard follows semantic HTML5 landmarks, keyboard navigation, high-contrast tokens,
+          and reduced-motion preferences. This system is an independent university Web Technology
+          project using fictional demonstration data and is not affiliated with any government agency.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

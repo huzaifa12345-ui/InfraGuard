@@ -1,0 +1,130 @@
+{% extends "layouts/base.html" %}
+{% from "citizen/_wizard_progress.html" import wizard_progress %}
+{% block title %}Step 1: Upload Photo — Report an Issue | {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        {{ wizard_progress(1) }}
+
+        <div class="ig-card p-4 p-md-5">
+          <span class="ig-eyebrow mb-2">Step 1 of 4 &bull; Photo-First Reporting</span>
+          <h1 class="h3 fw-bold mb-2">Upload a Road or Drainage Photograph</h1>
+          <p class="text-slate small mb-4">
+            Start with a clear photograph of the problem. Our server validates file safety and checks
+            infrastructure relevance before you enter details.
+          </p>
+
+          <!-- Drag-and-drop & Mobile Camera Controls -->
+          <div id="ig-dropzone"
+               class="p-4 p-md-5 text-center rounded-4 border border-2 border-dashed bg-surface mb-3"
+               data-upload-url="{{ url_for('citizen.upload_draft_photo') }}"
+               data-csrf="{{ csrf_token() }}"
+               tabindex="0"
+               role="region"
+               aria-label="Photo upload area">
+            <i data-lucide="camera" style="width:36px;height:36px;color:var(--ig-emerald);" class="mb-2"></i>
+            <p class="fw-semibold mb-1">Drag &amp; drop a photograph here, or choose an option below</p>
+            <p class="small text-slate mb-3">Accepted formats: JPG, PNG, WebP &bull; Maximum size: 10 MB</p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+              <label for="ig-camera-input" class="btn btn-emerald px-4 py-2 mb-0" style="cursor:pointer;">
+                <i data-lucide="smartphone" style="width:16px;height:16px;" class="me-1"></i>
+                Take Photo
+              </label>
+              <input id="ig-camera-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="visually-hidden">
+
+              <label for="ig-file-input" class="btn btn-outline-forest px-4 py-2 mb-0" style="cursor:pointer;">
+                <i data-lucide="upload" style="width:16px;height:16px;" class="me-1"></i>
+                Upload Photo
+              </label>
+              <input id="ig-file-input" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
+            </div>
+          </div>
+
+          <!-- Upload & Verification Progress -->
+          <div id="ig-upload-progress-wrap" class="mb-3" hidden>
+            <div class="d-flex justify-content-between small fw-medium mb-1">
+              <span id="ig-upload-status-text">Uploading and verifying photograph...</span>
+              <span id="ig-upload-percent">0%</span>
+            </div>
+            <div class="progress" style="height:8px;">
+              <div id="ig-upload-bar" class="progress-bar bg-success" role="progressbar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Accessible Verification Feedback -->
+          <div id="ig-verify-feedback" role="status" aria-live="polite" class="mb-3">
+            {% if verification %}
+              {% if verification.decision == 'relevant' %}
+                <div class="alert alert-success small mb-0">
+                  <strong>Photo Verified:</strong> {{ verification.explanation }}
+                  {% if verification.predicted_label %} (Suggested: {{ verification.predicted_label }}){% endif %}
+                </div>
+              {% elif verification.decision == 'uncertain' %}
+                <div class="alert alert-warning small mb-0">
+                  <strong>Uncertain Photo:</strong> {{ verification.explanation }}
+                </div>
+              {% else %}
+                <div class="alert alert-danger small mb-0">
+                  {{ verification.explanation }}
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+
+          <!-- Live Preview + Replace / Remove Controls -->
+          <div id="ig-preview-card" class="p-3 rounded-3 border bg-white mb-4" {% if not photo %}hidden{% endif %}>
+            <div class="row align-items-center g-3">
+              <div class="col-sm-4">
+                <img id="ig-preview-img"
+                     src="{{ url_for('public.serve_complaint_photo', photo_id=photo.id) if photo else '' }}"
+                     alt="Uploaded infrastructure photograph preview"
+                     class="img-fluid rounded-3 border"
+                     style="max-height:160px;object-fit:cover;width:100%;">
+              </div>
+              <div class="col-sm-8">
+                <div class="fw-semibold small mb-2">Uploaded Photograph Preview</div>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" id="ig-replace-photo" class="btn btn-outline-forest btn-sm">Replace Image</button>
+                  <button type="button" id="ig-remove-photo" class="btn btn-outline-danger btn-sm"
+                          data-photo-id="{{ photo.id if photo else '' }}">Remove Image</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 1 Submit Form (Also works without JS) -->
+          <form method="post" action="{{ url_for('citizen.report_step1') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div id="ig-manual-review-box" class="form-check p-3 rounded-3 bg-surface border mb-4"
+                 {% if not (verification and verification.decision == 'uncertain') %}hidden{% endif %}>
+              <input class="form-check-input ms-0 me-2" type="checkbox" id="manual_review_opt_in"
+                     name="manual_review_opt_in" value="1"
+                     {% if draft.get('manual_review_opt_in') %}checked{% endif %}>
+              <label class="form-check-label small fw-medium" for="manual_review_opt_in">
+                I confirm this photograph shows a genuine road or drainage problem and request manual administrative review.
+              </label>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-light border">Cancel</a>
+              <button type="submit" id="ig-step1-next" class="btn btn-emerald btn-lg px-4"
+                      {% if not (verification and verification.decision in ['relevant', 'uncertain']) %}disabled{% endif %}>
+                Continue to Step 2 &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/citizen-wizard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,173 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Citizen Dashboard — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="py-4 py-md-5">
+  <div class="container">
+    <!-- Citizen Quick Navigation (Simple Desktop + Touch-Friendly Mobile) -->
+    <nav aria-label="Citizen workspace navigation" class="d-flex flex-wrap gap-2 mb-4 pb-3 border-bottom">
+      <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-emerald btn-sm px-3">Dashboard</a>
+      <a href="{{ url_for('citizen.report_start', new=1) }}" class="btn btn-outline-forest btn-sm px-3">Report an Issue</a>
+      <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-outline-forest btn-sm px-3">My Complaints</a>
+      <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-forest btn-sm px-3">Profile Settings</a>
+    </nav>
+
+    <!-- Personalized Welcome & Large Primary CTA -->
+    <div class="ig-card p-4 p-md-5 mb-4 bg-mint border-0">
+      <div class="row align-items-center gy-3">
+        <div class="col-lg-8">
+          <span class="ig-eyebrow mb-2">Citizen Workspace</span>
+          <h1 class="h2 fw-bold mb-2">Welcome back, {{ current_user.full_name.split(' ')[0] }}</h1>
+          <p class="text-slate mb-0">
+            Spot a pothole, cracked pavement, or blocked drain? Start with a single photo and track
+            your report through verified repair.
+          </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('citizen.report_start', new=1) }}"
+             class="btn btn-emerald btn-lg px-4 py-3 w-100 w-lg-auto d-inline-flex align-items-center justify-content-center gap-2">
+            <i data-lucide="camera" style="width:20px;height:20px;"></i>
+            <span>Report an Issue</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Database-Derived Citizen Metrics -->
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="ig-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="ig-stat-label">Submitted Complaints</span>
+            <i data-lucide="file-text" style="width:20px;height:20px;color:var(--ig-forest);"></i>
+          </div>
+          <div class="ig-stat-value">{{ stats.total }}</div>
+          <div class="small text-slate mt-1">Total reports you filed</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="ig-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="ig-stat-label">Active Complaints</span>
+            <i data-lucide="clock" style="width:20px;height:20px;color:var(--ig-amber);"></i>
+          </div>
+          <div class="ig-stat-value" style="color:var(--ig-royal);">{{ stats.active }}</div>
+          <div class="small text-slate mt-1">In review or maintenance</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="ig-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="ig-stat-label">Resolved Complaints</span>
+            <i data-lucide="check-circle-2" style="width:20px;height:20px;color:var(--ig-emerald);"></i>
+          </div>
+          <div class="ig-stat-value" style="color:var(--ig-emerald);">{{ stats.resolved }}</div>
+          <div class="small text-slate mt-1">Verified completed repairs</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Recent Complaints -->
+      <div class="col-lg-8">
+        <div class="ig-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">Recent Complaints</h2>
+            <a href="{{ url_for('citizen.my_complaints') }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">
+              View All &rarr;
+            </a>
+          </div>
+
+          {% if complaints %}
+          <div class="list-group list-group-flush">
+            {% for c in complaints %}
+            <div class="list-group-item px-0 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="fw-bold small">{{ c.reference_code }}</span>
+                  {{ render_status_badge(c.status) }}
+                </div>
+                <div class="fw-semibold">{{ c.title }}</div>
+                <div class="small text-slate">{{ c.category }} &bull; {{ c.address_text }}</div>
+              </div>
+              <a href="{{ url_for('citizen.complaint_detail', complaint_id=c.id) }}" class="btn btn-outline-forest btn-sm">
+                View Details
+              </a>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="p-4 text-center rounded-3 bg-surface border">
+            <p class="fw-semibold mb-1">You haven't submitted any reports yet.</p>
+            <p class="small text-slate mb-3">Start by uploading a clear photo of a road or drainage problem.</p>
+            <a href="{{ url_for('citizen.report_start', new=1) }}" class="btn btn-emerald btn-sm px-3">Report Your First Issue</a>
+          </div>
+          {% endif %}
+
+          {% if linked_complaints %}
+          <hr class="my-4">
+          <h3 class="h6 fw-bold text-slate mb-2">Reports You Are Following</h3>
+          <div class="list-group list-group-flush">
+            {% for lc in linked_complaints %}
+            <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+              <div>
+                <span class="small fw-bold">{{ lc.reference_code }}</span>
+                <span class="small text-slate ms-1">{{ lc.title }}</span>
+              </div>
+              <a href="{{ url_for('citizen.complaint_detail', complaint_id=lc.id) }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">Open &rarr;</a>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Notifications & Profile Settings -->
+      <div class="col-lg-4 d-flex flex-column gap-4">
+        <div id="notifications" class="ig-card p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0">
+              Notifications
+              {% if unread_count > 0 %}
+                <span class="badge rounded-pill text-bg-success ms-1">{{ unread_count }}</span>
+              {% endif %}
+            </h2>
+            {% if unread_count > 0 %}
+            <form method="post" action="{{ url_for('citizen.mark_notifications_read') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none" style="color:var(--ig-emerald);">Mark all read</button>
+            </form>
+            {% endif %}
+          </div>
+
+          {% if notifications %}
+          <ul class="list-group list-group-flush">
+            {% for n in notifications %}
+            <li class="list-group-item px-0 py-2 {% if not n.is_read %}fw-medium{% endif %}">
+              <div class="small fw-semibold">{{ n.title }}</div>
+              <div class="small text-slate">{{ n.message }}</div>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="small text-slate mb-0">No notifications yet. You'll be notified whenever your complaint status changes.</p>
+          {% endif %}
+        </div>
+
+        <div class="ig-card p-4">
+          <h2 class="h6 fw-bold mb-2">Account &amp; Profile</h2>
+          <p class="small text-slate mb-3">
+            {{ current_user.full_name }}<br>
+            {{ current_user.email }}
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-forest btn-sm">Edit Profile</a>
+            <a href="{{ url_for('auth.change_password') }}" class="btn btn-light border btn-sm">Change Password</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

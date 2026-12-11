@@ -1,0 +1,71 @@
+{% extends "layouts/base.html" %}
+{% block title %}Help Center — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-9">
+        <span class="ig-eyebrow mb-2">Citizen &amp; Crew Guidance</span>
+        <h1 class="display-6 fw-bold mb-3">InfraGuard Help Center</h1>
+        <p class="text-slate mb-5">
+          Step-by-step guidance for submitting clear road and drainage reports, understanding
+          automated verification, and tracking maintenance progress.
+        </p>
+
+        <div class="row g-4">
+          <div class="col-md-6">
+            <div class="ig-card p-4 h-100">
+              <h2 class="h5 fw-bold mb-2">1. Taking a Clear Photograph</h2>
+              <p class="small text-slate mb-3">
+                Capture the road surface or drainage structure in daylight from a safe vantage point.
+                Keep faces, license plates, and private interiors out of frame.
+              </p>
+              <a href="{{ url_for('public.image_upload_guidelines') }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">
+                Read Image Upload Guidelines &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ig-card p-4 h-100">
+              <h2 class="h5 fw-bold mb-2">2. Tracking by Reference Code</h2>
+              <p class="small text-slate mb-3">
+                Every verified complaint receives a unique reference code (such as <code>IG-2026-0001</code>)
+                that lets you check its server-enforced lifecycle stage anytime.
+              </p>
+              <a href="{{ url_for('public.track_complaint') }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">
+                Open Public Tracker &rarr;
+              </a>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ig-card p-4 h-100">
+              <h2 class="h5 fw-bold mb-2">3. Understanding Status Transitions</h2>
+              <p class="small text-slate mb-0">
+                Reports move strictly from <strong>Pending Review</strong> to <strong>Approved</strong>,
+                <strong>Assigned</strong>, <strong>Accepted</strong>, <strong>In Progress</strong>,
+                <strong>Awaiting Verification</strong>, and finally <strong>Resolved</strong> only after
+                an administrator verifies the repair evidence.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="ig-card p-4 h-100">
+              <h2 class="h5 fw-bold mb-2">4. Need Additional Help?</h2>
+              <p class="small text-slate mb-3">
+                Review our FAQ section on the homepage or reach out directly through the Contact Support form.
+              </p>
+              <a href="{{ url_for('public.contact') }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">
+                Contact Support &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

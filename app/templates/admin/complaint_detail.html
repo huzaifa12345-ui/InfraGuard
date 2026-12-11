@@ -1,0 +1,205 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}{{ complaint.reference_code }} — Admin Review | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}
+  <li class="breadcrumb-item"><a href="{{ url_for('admin.complaints_list') }}" class="text-decoration-none" style="color:var(--ig-emerald);">Complaints</a></li>
+  <li class="breadcrumb-item active" aria-current="page">{{ complaint.reference_code }}</li>
+{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <div class="small fw-bold text-slate">{{ complaint.reference_code }} &bull; Submitted {{ complaint.created_at.strftime('%Y-%m-%d %H:%M UTC') if complaint.created_at else '' }}</div>
+    <h1 class="h3 fw-bold mb-1">{{ complaint.title }}</h1>
+    <div class="small text-slate">{{ complaint.address_text }} ({{ complaint.ward_or_zone or 'General Zone' }}) &bull; ({{ complaint.latitude }}, {{ complaint.longitude }})</div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    {{ render_status_badge(complaint.status) }}
+    <a href="{{ url_for('admin.export_single_complaint_pdf', complaint_id=complaint.id) }}" class="btn btn-outline-forest btn-sm">Download PDF</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Evidence, Description, ML Signals, Duplicates, History -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-2">Complaint Description &amp; ML Signals</h2>
+      <p class="mb-3">{{ complaint.description }}</p>
+      <div class="row g-2 small">
+        <div class="col-sm-6"><div class="p-2 rounded bg-surface border"><strong>Current Category:</strong> {{ complaint.category }}</div></div>
+        <div class="col-sm-6"><div class="p-2 rounded bg-surface border"><strong>Current Priority:</strong> {{ complaint.priority }}</div></div>
+        <div class="col-sm-6"><div class="p-2 rounded bg-mint border"><strong>Text Model Suggestion:</strong> {{ text_suggestion.category }} ({{ (text_suggestion.confidence * 100)|round }}%)</div></div>
+        <div class="col-sm-6"><div class="p-2 rounded bg-surface border"><strong>Manual Image Review Flag:</strong> {{ 'Yes' if complaint.requires_manual_image_review else 'No' }}</div></div>
+      </div>
+
+      {% if complaint.photographs %}
+      <hr>
+      <h3 class="h6 fw-bold text-uppercase text-slate mb-2">Submitted Evidence &amp; Image Analysis</h3>
+      <div class="row g-3">
+        {% for photo in complaint.photographs %}
+        <div class="col-sm-6">
+          <img src="{{ url_for('public.serve_complaint_photo', photo_id=photo.id) }}" alt="Complaint evidence {{ loop.index }}" class="img-fluid rounded border mb-1" style="height:180px;width:100%;object-fit:cover;">
+          {% if photo.verification_result %}
+            <div class="small text-slate">
+              <strong>Decision:</strong> {{ photo.verification_result.decision }} ({{ photo.verification_result.model_version }})
+            </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% if duplicate_matches %}
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Potential Duplicate Matches</h2>
+      {% for m in duplicate_matches %}
+      {% set other = matched_map.get(m.id) %}
+      <div class="p-3 rounded border bg-surface mb-2 d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+        <div>
+          <strong>{{ other.reference_code if other else ('#' ~ m.matched_complaint_id) }}</strong>
+          &bull; Similarity: {{ (m.similarity_score * 100)|round }}%
+          &bull; Distance: {{ m.distance_meters }}m
+          &bull; Status: <span class="badge text-bg-light border">{{ m.resolution_status }}</span>
+        </div>
+        <div class="d-flex gap-1">
+          <form method="post" action="{{ url_for('admin.resolve_duplicate_match', match_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="decision" value="confirmed">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Confirm Duplicate</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.resolve_duplicate_match', match_id=m.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="decision" value="dismissed">
+            <button type="submit" class="btn btn-outline-forest btn-sm">Dismiss</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-3">Immutable Status History</h2>
+      <ol class="list-group list-group-numbered small">
+        {% for h in complaint.status_history %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div class="ms-2 me-auto">
+            <div class="fw-semibold">{{ h.new_status }} <span class="badge text-bg-light border ms-1">{{ (h.actor_role or 'system')|capitalize }}</span></div>
+            {% if h.remarks %}<div class="text-slate">{{ h.remarks }}</div>{% endif %}
+            {% if h.internal_note %}<div class="small text-warning-emphasis mt-1"><strong>Internal Note:</strong> {{ h.internal_note }}</div>{% endif %}
+          </div>
+          <span class="text-slate text-nowrap">{{ h.created_at|local_dt }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    {% if complaint.feedback %}
+    <div class="ig-card p-4 bg-mint">
+      <h2 class="h6 fw-bold text-uppercase text-slate mb-2">Citizen Post-Resolution Feedback</h2>
+      <div class="fw-bold mb-1">Rating: {{ complaint.feedback.rating }} / 5</div>
+      {% if complaint.feedback.comment %}
+        <p class="small text-slate mb-0">{{ complaint.feedback.comment }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Admin Actions (Approve, Reject, Request Info, Priority/Category, Assign Worker) -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <!-- Category & Priority Override -->
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-3">Category &amp; Priority Management</h2>
+      <form method="post" action="{{ url_for('admin.update_complaint_meta', complaint_id=complaint.id) }}" class="small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label fw-semibold mb-1" for="meta-cat">Category</label>
+          <select id="meta-cat" name="category" class="form-select form-select-sm">
+            {% for cat in categories %}<option value="{{ cat }}" {% if complaint.category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold mb-1" for="meta-pri">Final Priority</label>
+          <select id="meta-pri" name="priority" class="form-select form-select-sm">
+            {% for p in priorities %}<option value="{{ p }}" {% if complaint.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-outline-forest btn-sm">Save Category &amp; Priority</button>
+      </form>
+    </div>
+
+    <!-- Triage Actions when Pending Review -->
+    {% if complaint.status == 'Pending Review' %}
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-3">Verification &amp; Triage Decision</h2>
+      <form method="post" action="{{ url_for('admin.approve_complaint', complaint_id=complaint.id) }}" class="mb-3 pb-3 border-bottom small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label fw-semibold mb-1">Assign Priority on Approval</label>
+          <select name="priority" class="form-select form-select-sm">
+            {% for p in priorities %}<option value="{{ p }}" {% if complaint.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Citizen-facing approval remarks (optional)">
+        </div>
+        <button type="submit" class="btn btn-emerald btn-sm w-100">Approve Complaint</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.request_complaint_info', complaint_id=complaint.id) }}" class="mb-3 pb-3 border-bottom small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="remarks" class="form-control form-control-sm mb-2" required minlength="8" placeholder="What additional details are needed?">
+        <button type="submit" class="btn btn-outline-warning btn-sm w-100">Request More Information</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.reject_complaint', complaint_id=complaint.id) }}" class="small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="reason" class="form-control form-control-sm mb-2" required minlength="8" placeholder="Mandatory rejection reason (min 8 chars)">
+        <button type="submit" class="btn btn-outline-danger btn-sm w-100">Reject Complaint</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Smart Worker Assignment / Reassignment -->
+    {% if complaint.status in ['Approved', 'Assigned', 'Accepted'] %}
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-2">{{ 'Reassign' if active_assignment else 'Assign' }} Maintenance Worker</h2>
+      <p class="small text-slate mb-3">Ranked by specialization match, availability, workload capacity, and service zone.</p>
+      <form method="post" action="{{ url_for('admin.assign_worker', complaint_id=complaint.id) }}" class="small">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label fw-semibold mb-1" for="assign-worker">Select Worker</label>
+          <select id="assign-worker" name="worker_profile_id" class="form-select form-select-sm" required>
+            {% for item in suggested_workers %}
+              <option value="{{ item.profile.id }}">
+                {{ item.profile.employee_code }} — {{ item.profile.user.full_name }}
+                [{{ item.profile.availability_status }} | {{ item.active_tasks }}/{{ item.profile.max_active_tasks }}]
+                {% if item.spec_match %}★ Spec{% endif %}{% if item.zone_match %} ★ Zone{% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label fw-semibold mb-1" for="assign-inst">Field Instructions</label>
+          <textarea id="assign-inst" name="instructions" rows="2" class="form-control form-control-sm" placeholder="Site safety and repair guidance..."></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold mb-1" for="assign-override">Documented Exception Override (Only if Busy/Off Duty)</label>
+          <input id="assign-override" type="text" name="override_reason" class="form-control form-control-sm" placeholder="Leave blank for available workers">
+        </div>
+        <button type="submit" class="btn btn-emerald btn-sm w-100">{{ 'Reassign Worker' if active_assignment else 'Assign Worker' }}</button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if complaint.status == 'Awaiting Verification' %}
+    <div class="ig-card p-4 bg-mint">
+      <h2 class="h6 fw-bold mb-2">Ready for Repair Verification</h2>
+      <p class="small text-slate mb-3">Field crew uploaded completion evidence. Review before/after photos to resolve or return.</p>
+      <a href="{{ url_for('admin.verification_detail', complaint_id=complaint.id) }}" class="btn btn-emerald btn-sm w-100">Open Verification Review</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

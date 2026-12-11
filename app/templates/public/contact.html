@@ -1,0 +1,72 @@
+{% extends "layouts/base.html" %}
+{% block title %}Contact Support — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-5">
+        <span class="ig-eyebrow mb-2">Support &amp; Inquiries</span>
+        <h1 class="display-6 fw-bold mb-3">Contact InfraGuard</h1>
+        <p class="text-slate mb-4">
+          Questions about reporting a road or drainage issue, accessibility, or this academic
+          demonstration? Send a message using the form or review our Help Center.
+        </p>
+
+        <div class="ig-card p-4 bg-mint border-0">
+          <h2 class="h6 fw-bold mb-2">Educational Prototype Disclosure</h2>
+          <p class="small text-slate mb-2">
+            <strong>Service Area:</strong> {{ SERVICE_AREA }}
+          </p>
+          <p class="small text-slate mb-2">
+            InfraGuard is a university Web Technology demonstration system. It is not affiliated
+            with any municipal or government authority. For real-world road hazards or emergencies,
+            contact your local public works department directly.
+          </p>
+          {% if SUPPORT_EMAIL %}
+          <p class="small mb-0">
+            <strong>Configured Support Email:</strong>
+            <a href="mailto:{{ SUPPORT_EMAIL }}">{{ SUPPORT_EMAIL }}</a>
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="ig-card p-4 p-md-5">
+          <h2 class="h5 fw-bold mb-3">Send a Support Message</h2>
+          <form method="post" action="{{ url_for('public.contact') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-2 mb-3">
+              <div class="col-sm-6">
+                <label for="sender-name" class="form-label small fw-medium">Your Name (Optional)</label>
+                <input id="sender-name" type="text" name="sender_name" class="form-control" placeholder="Name">
+              </div>
+              <div class="col-sm-6">
+                <label for="sender-email" class="form-label small fw-medium">Email (Optional)</label>
+                <input id="sender-email" type="email" name="sender_email" class="form-control" placeholder="you@example.com">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="support-topic" class="form-label fw-medium">Topic</label>
+              <select id="support-topic" name="topic" class="form-select">
+                <option value="Reporting Assistance">Reporting Assistance</option>
+                <option value="Image Verification Question">Image Verification Question</option>
+                <option value="Accessibility Feedback">Accessibility Feedback</option>
+                <option value="Technical / Account Issue">Technical / Account Issue</option>
+                <option value="General Inquiry">General Inquiry</option>
+              </select>
+            </div>
+            <div class="mb-4">
+              <label for="support-message" class="form-label fw-medium">Message</label>
+              <textarea id="support-message" name="message" rows="5" class="form-control"
+                        placeholder="Describe your question or feedback (minimum 10 characters)..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-emerald px-4">Submit Inquiry</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

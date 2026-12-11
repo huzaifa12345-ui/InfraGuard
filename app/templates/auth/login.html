@@ -1,0 +1,120 @@
+{% extends "layouts/base.html" %}
+{% set role_titles = {
+  'citizen': 'Citizen Sign In',
+  'worker': 'Field Worker Sign In',
+  'admin': 'Administrator Sign In'
+} %}
+{% block title %}{{ role_titles.get(requested_role, 'Sign In') }} — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center g-4">
+      <div class="col-md-8 col-lg-5">
+        <div class="ig-card p-4 p-md-5">
+          <div class="d-flex flex-wrap gap-1 mb-4" role="navigation" aria-label="Select sign-in portal">
+            <a href="{{ url_for('auth.login_citizen') }}"
+               class="btn btn-sm {% if requested_role == 'citizen' %}btn-emerald{% else %}btn-outline-forest{% endif %}">
+              Citizen
+            </a>
+            <a href="{{ url_for('auth.login_worker') }}"
+               class="btn btn-sm {% if requested_role == 'worker' %}btn-emerald{% else %}btn-outline-forest{% endif %}">
+              Worker
+            </a>
+            <a href="{{ url_for('auth.login_admin') }}"
+               class="btn btn-sm {% if requested_role == 'admin' %}btn-emerald{% else %}btn-outline-forest{% endif %}">
+              Administrator
+            </a>
+          </div>
+
+          <h1 class="h3 fw-bold mb-1">{{ role_titles.get(requested_role, 'Sign In to InfraGuard') }}</h1>
+          <p class="text-slate small mb-4">
+            {% if requested_role %}
+              Sign in with your verified <strong>{{ requested_role }}</strong> account. Role authorization is strictly enforced on the server.
+            {% else %}
+              Access your Citizen, Field Worker, or Administrator workspace.
+            {% endif %}
+          </p>
+
+          <form method="post" novalidate data-ig-loading-form>
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+              {{ form.email.label(class="form-label fw-medium") }}
+              {{ form.email(class="form-control", placeholder="you@example.com", autocomplete="email") }}
+              {% for err in form.email.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center">
+                {{ form.password.label(class="form-label fw-medium mb-1") }}
+                <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none" style="color:var(--ig-emerald);">Forgot password?</a>
+              </div>
+              <div class="input-group">
+                {{ form.password(class="form-control", placeholder="Enter your password", autocomplete="current-password", id="login-password") }}
+                <button type="button" class="btn btn-outline-secondary" data-toggle-password="#login-password" aria-label="Show password" aria-pressed="false">
+                  <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                </button>
+              </div>
+              {% for err in form.password.errors %}
+                <div class="text-danger small mt-1" role="alert">{{ err }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="form-check mb-4">
+              {{ form.remember_me(class="form-check-input") }}
+              {{ form.remember_me.label(class="form-check-label small") }}
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-emerald btn-lg" data-loading-text="Signing in...">
+                {{ form.submit.label.text }}
+              </button>
+            </div>
+          </form>
+
+          {% if requested_role in ('', 'citizen') %}
+          <p class="small text-slate text-center mt-4 mb-0">
+            New citizen user? <a href="{{ url_for('auth.register') }}" style="color:var(--ig-emerald);" class="fw-semibold text-decoration-none">Create a Citizen Account</a>
+          </p>
+          {% else %}
+          <p class="small text-slate text-center mt-4 mb-0">
+            Worker and Administrator accounts are provisioned exclusively through authorized administration.
+          </p>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if DEMO_MODE %}
+      <div class="col-md-8 col-lg-4">
+        <div class="ig-card p-4 h-100 bg-mint border-0">
+          <h2 class="h6 fw-bold text-uppercase mb-2" style="color:var(--ig-emerald);">Fictional Demo Accounts</h2>
+          <p class="small text-slate mb-3">
+            Use these seeded academic demo accounts to inspect each isolated role workspace:
+          </p>
+          <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+            <li class="p-2 rounded bg-white border">
+              <strong>Citizen Portal:</strong><br>
+              <code>citizen@infraguard.demo</code><br>
+              Password: <code>CitizenDemo#2026</code>
+            </li>
+            <li class="p-2 rounded bg-white border">
+              <strong>Worker Portal:</strong><br>
+              <code>worker1@infraguard.demo</code><br>
+              Password: <code>WorkerDemo#2026</code>
+            </li>
+            <li class="p-2 rounded bg-white border">
+              <strong>Administrator Portal:</strong><br>
+              <code>admin@infraguard.demo</code><br>
+              Password: <code>AdminDemo#2026</code>
+            </li>
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

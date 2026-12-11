@@ -1,0 +1,74 @@
+{% extends "layouts/base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Track Complaint — {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<section class="ig-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <span class="ig-eyebrow mb-2">Public Transparency Tracker</span>
+        <h1 class="display-6 fw-bold mb-2">Track a Civic Report</h1>
+        <p class="text-slate mb-4">
+          Enter a complaint reference code (for example, <code>IG-2026-0001</code>) to inspect its
+          verified lifecycle status. Citizen identities and private photos are never exposed publicly.
+        </p>
+
+        <form method="get" action="{{ url_for('public.track_complaint') }}" class="ig-card p-4 mb-4">
+          <label for="ref-input" class="form-label fw-semibold">Complaint Reference Code</label>
+          <div class="input-group input-group-lg">
+            <input id="ref-input" type="text" name="ref" class="form-control"
+                   value="{{ ref_code }}" placeholder="e.g., IG-2026-0001" required>
+            <button type="submit" class="btn btn-emerald px-4">Track Status</button>
+          </div>
+        </form>
+
+        {% if searched and not complaint %}
+          <div class="alert alert-warning" role="status">
+            No infrastructure report matched reference code <strong>{{ ref_code }}</strong>.
+            Please verify the code and try again.
+          </div>
+        {% elif complaint %}
+          <div class="ig-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <div class="small text-slate fw-semibold">{{ complaint.reference_code }}</div>
+                <h2 class="h4 fw-bold mb-1">{{ complaint.title }}</h2>
+                <div class="small text-slate">
+                  {{ complaint.category }} &bull; {{ complaint.ward_or_zone or 'General Zone' }}
+                  {% if complaint.is_demo_record %}
+                    <span class="badge text-bg-light border ms-1">Demo Record</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div>{{ render_status_badge(complaint.status) }}</div>
+            </div>
+
+            <hr>
+            <h3 class="h6 fw-bold text-uppercase text-slate mb-3">Verified Status Timeline</h3>
+            {% if complaint.status_history %}
+              <ol class="list-group list-group-numbered">
+                {% for h in complaint.status_history %}
+                <li class="list-group-item d-flex justify-content-between align-items-start">
+                  <div class="ms-2 me-auto">
+                    <div class="fw-semibold">{{ h.new_status }}</div>
+                    {% if h.remarks %}
+                      <div class="small text-slate">{{ h.remarks }}</div>
+                    {% endif %}
+                  </div>
+                  <span class="small text-slate text-nowrap">
+                    {{ h.created_at.strftime('%Y-%m-%d %H:%M UTC') if h.created_at else '' }}
+                  </span>
+                </li>
+                {% endfor %}
+              </ol>
+            {% else %}
+              <p class="small text-slate mb-0">Initial submission recorded.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

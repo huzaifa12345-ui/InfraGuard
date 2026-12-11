@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin Command Center — {{ APP_NAME }}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/design-system.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/admin-console.css') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <a href="#admin-main-content" class="skip-link">Skip to admin workspace</a>
+
+  {% set nav_items = [
+    ('overview', 'Overview', 'layout-dashboard', url_for('admin.dashboard'), 0),
+    ('complaints', 'Complaints', 'inbox', url_for('admin.complaints_list'), 0),
+    ('workers', 'Workers', 'hard-hat', url_for('admin.workers_list'), 0),
+    ('assignments', 'Assignments', 'clipboard-check', url_for('admin.assignments_view'), 0),
+    ('verification', 'Verification', 'shield-check', url_for('admin.verification_queue'), pending_verify_badge),
+    ('map', 'Issue Map', 'map', url_for('admin.admin_issue_map'), 0),
+    ('analytics', 'Analytics', 'bar-chart-3', url_for('admin.analytics'), 0),
+    ('reports', 'Reports', 'file-spreadsheet', url_for('admin.reports_hub'), 0),
+    ('audit_logs', 'Audit Logs', 'scroll-text', url_for('admin.audit_logs_view'), 0),
+    ('settings', 'Settings', 'settings', url_for('admin.settings_view'), 0),
+  ] %}
+
+  <div class="ig-admin-shell">
+    <!-- Collapsible Desktop Sidebar -->
+    <aside id="ig-admin-sidebar" class="ig-admin-sidebar d-none d-lg-flex" aria-label="Administrator navigation">
+      <div class="ig-sidebar-brand">
+        <a href="{{ url_for('admin.dashboard') }}" class="d-flex align-items-center text-decoration-none">
+          <img src="{{ url_for('static', filename='images/logo-dark.svg') }}" alt="InfraGuard" width="154" height="32" class="ig-sidebar-brand-full">
+        </a>
+        <button type="button" id="ig-sidebar-collapse-btn" class="btn btn-sm text-light p-1" aria-label="Toggle sidebar width" aria-expanded="true">
+          <i data-lucide="panel-left-close" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+      <ul class="ig-admin-nav">
+        {% for key, label, icon, href, badge in nav_items %}
+        <li>
+          <a href="{{ href }}" class="{% if active_nav == key %}is-active{% endif %}" title="{{ label }}">
+            <i data-lucide="{{ icon }}" style="width:18px;height:18px;flex-shrink:0;"></i>
+            <span class="ig-nav-label flex-grow-1">{{ label }}</span>
+            {% if badge > 0 %}
+              <span class="badge rounded-pill text-bg-warning text-dark ig-nav-label">{{ badge }}</span>
+            {% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="p-3 border-top border-secondary border-opacity-25 small ig-sidebar-footer-note">
+        <a href="{{ url_for('public.index') }}" class="text-decoration-none" style="color:#94A3B8;">&larr; Public Homepage</a>
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start text-bg-dark" tabindex="-1" id="igAdminMobileNav" aria-labelledby="igAdminMobileNavLabel" style="background:var(--ig-forest-deep) !important;">
+      <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+        <h2 class="offcanvas-title h6 fw-bold" id="igAdminMobileNavLabel">InfraGuard Command Center</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+      </div>
+      <div class="offcanvas-body p-2">
+        <ul class="ig-admin-nav">
+          {% for key, label, icon, href, badge in nav_items %}
+          <li>
+            <a href="{{ href }}" class="{% if active_nav == key %}is-active{% endif %}">
+              <i data-lucide="{{ icon }}" style="width:18px;height:18px;"></i>
+              <span class="flex-grow-1">{{ label }}</span>
+              {% if badge > 0 %}<span class="badge rounded-pill text-bg-warning text-dark">{{ badge }}</span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Main Operations Area -->
+    <div class="ig-admin-main">
+      <header class="ig-admin-topbar">
+        <div class="d-flex align-items-center gap-2 flex-grow-1">
+          <button type="button" class="btn btn-outline-secondary btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#igAdminMobileNav" aria-label="Open navigation menu">
+            <i data-lucide="menu" style="width:18px;height:18px;"></i>
+          </button>
+
+          <form method="get" action="{{ url_for('admin.complaints_list') }}" class="ig-admin-search d-none d-sm-block" role="search">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white border-end-0"><i data-lucide="search" style="width:14px;height:14px;color:var(--ig-slate);"></i></span>
+              <input type="search" name="q" class="form-control border-start-0" placeholder="Global complaint search (Ref, street, issue)..." aria-label="Global complaint search">
+            </div>
+          </form>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <!-- Notifications Dropdown -->
+          <div class="dropdown">
+            <button class="btn btn-light border btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Administrator notifications">
+              <i data-lucide="bell" style="width:16px;height:16px;"></i>
+              {% if admin_unread_count > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ admin_unread_count }}</span>
+              {% endif %}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-2 shadow" style="width:300px;">
+              <div class="small fw-bold px-2 py-1 border-bottom mb-1">Recent Notifications</div>
+              {% if admin_notifications %}
+                {% for n in admin_notifications %}
+                  <div class="px-2 py-1 border-bottom small">
+                    <div class="fw-semibold">{{ n.title }}</div>
+                    <div class="text-slate" style="font-size:0.78rem;">{{ n.message }}</div>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="px-2 py-2 small text-slate">No recent notifications.</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Admin Profile Menu -->
+          <div class="dropdown">
+            <button class="btn btn-outline-forest btn-sm dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i data-lucide="user-check" style="width:15px;height:15px;"></i>
+              <span class="d-none d-md-inline">{{ current_user.full_name.split(' ')[0] }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow small">
+              <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">Account Profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}">Change Password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{{ url_for('auth.logout') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="dropdown-item text-danger">Sign Out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="admin-main-content" class="p-3 p-md-4 flex-grow-1" tabindex="-1">
+        <!-- Breadcrumbs -->
+        <nav aria-label="Breadcrumb" class="mb-2">
+          <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none" style="color:var(--ig-emerald);">Admin</a></li>
+            {% block breadcrumbs %}{% endblock %}
+          </ol>
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="mb-3" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show small mb-2" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block admin_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    (function initAdminSidebar() {
+      const btn = document.getElementById("ig-sidebar-collapse-btn");
+      const sidebar = document.getElementById("ig-admin-sidebar");
+      if (!btn || !sidebar) return;
+      btn.addEventListener("click", () => {
+        const collapsed = sidebar.classList.toggle("is-collapsed");
+        btn.setAttribute("aria-expanded", String(!collapsed));
+      });
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

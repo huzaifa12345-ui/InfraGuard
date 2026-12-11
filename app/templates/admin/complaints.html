@@ -1,0 +1,127 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Complaints — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Complaints</li>{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Complaint Management</h1>
+    <p class="small text-slate mb-0">Search, filter, sort, and review all infrastructure reports ({{ pagination.total }} total).</p>
+  </div>
+  <a href="{{ url_for('admin.export_report', type='complaints', format='csv') }}" class="btn btn-outline-forest btn-sm">Export CSV</a>
+</div>
+
+<form method="get" action="{{ url_for('admin.complaints_list') }}" class="ig-card p-3 mb-4">
+  <div class="row g-2 align-items-end small">
+    <div class="col-md-3">
+      <label class="form-label fw-semibold mb-1" for="f-q">Search</label>
+      <input id="f-q" type="search" name="q" value="{{ filters.get('q', '') }}" class="form-control form-control-sm" placeholder="Ref, title, street...">
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-cat">Category</label>
+      <select id="f-cat" name="category" class="form-select form-select-sm">
+        <option value="all">All</option>
+        {% for cat in categories %}<option value="{{ cat }}" {% if filters.get('category') == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-pri">Priority</label>
+      <select id="f-pri" name="priority" class="form-select form-select-sm">
+        <option value="all">All</option>
+        {% for p in priorities %}<option value="{{ p }}" {% if filters.get('priority') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-st">Status</label>
+      <select id="f-st" name="status" class="form-select form-select-sm">
+        <option value="all">All</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if filters.get('status') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-3">
+      <label class="form-label fw-semibold mb-1" for="f-loc">Location / Zone</label>
+      <input id="f-loc" type="text" name="location" value="{{ filters.get('location', '') }}" class="form-control form-control-sm" placeholder="Sector or address">
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-wrk">Assigned Worker</label>
+      <select id="f-wrk" name="worker_id" class="form-select form-select-sm">
+        <option value="all">Any</option>
+        {% for w in workers %}<option value="{{ w.id }}" {% if filters.get('worker_id') == (w.id|string) %}selected{% endif %}>{{ w.employee_code }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-ai">AI Verification</label>
+      <select id="f-ai" name="ai_decision" class="form-select form-select-sm">
+        <option value="all">Any</option>
+        <option value="relevant" {% if filters.get('ai_decision') == 'relevant' %}selected{% endif %}>Relevant</option>
+        <option value="uncertain" {% if filters.get('ai_decision') == 'uncertain' %}selected{% endif %}>Uncertain / Manual</option>
+        <option value="irrelevant" {% if filters.get('ai_decision') == 'irrelevant' %}selected{% endif %}>Irrelevant</option>
+      </select>
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-from">From Date</label>
+      <input id="f-from" type="date" name="date_from" value="{{ filters.get('date_from', '') }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-to">To Date</label>
+      <input id="f-to" type="date" name="date_to" value="{{ filters.get('date_to', '') }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-sm-6 col-md-2">
+      <label class="form-label fw-semibold mb-1" for="f-sort">Sort</label>
+      <select id="f-sort" name="sort" class="form-select form-select-sm">
+        <option value="newest" {% if filters.get('sort', 'newest') == 'newest' %}selected{% endif %}>Newest First</option>
+        <option value="oldest" {% if filters.get('sort') == 'oldest' %}selected{% endif %}>Oldest First</option>
+        <option value="priority" {% if filters.get('sort') == 'priority' %}selected{% endif %}>Highest Priority</option>
+        <option value="status" {% if filters.get('sort') == 'status' %}selected{% endif %}>Status A–Z</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-center gap-2">
+      <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" name="has_duplicates" value="1" id="f-dup" {% if filters.get('has_duplicates') == '1' %}checked{% endif %}>
+        <label class="form-check-label" for="f-dup">Duplicates</label>
+      </div>
+      <button type="submit" class="btn btn-emerald btn-sm ms-auto">Filter</button>
+    </div>
+  </div>
+</form>
+
+<div class="ig-card p-3">
+  {% if complaints %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr><th>Ref</th><th>Issue &amp; Location</th><th>Category</th><th>Priority</th><th>Status</th><th>Submitted</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr>
+          <td class="fw-bold text-nowrap">{{ c.reference_code }}</td>
+          <td><div class="fw-semibold">{{ c.title }}</div><div class="text-slate">{{ c.address_text }}</div></td>
+          <td>{{ c.category }}</td>
+          <td><span class="badge text-bg-light border">{{ c.priority }}</span></td>
+          <td>{{ render_status_badge(c.status) }}</td>
+          <td class="text-slate text-nowrap">{{ c.created_at.strftime('%Y-%m-%d') if c.created_at else '' }}</td>
+          <td class="text-end"><a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="btn btn-outline-forest btn-sm">Open</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav aria-label="Complaints pagination" class="mt-3">
+    <ul class="pagination pagination-sm justify-content-end mb-0">
+      {% for p in range(1, pagination.pages + 1) %}
+      <li class="page-item {% if p == pagination.page %}active{% endif %}">
+        <a class="page-link" href="{{ url_for('admin.complaints_list', page=p, q=filters.get('q', ''), status=filters.get('status', 'all'), priority=filters.get('priority', 'all')) }}">{{ p }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="text-center text-slate py-4 mb-0">No complaints match your current filter criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}

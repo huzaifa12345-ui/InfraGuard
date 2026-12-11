@@ -1,0 +1,16 @@
+{% extends "layouts/base.html" %}
+{% block title %}400 Bad Request — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="ig-section">
+  <div class="container text-center">
+    <div class="ig-card p-5 mx-auto" style="max-width:520px;">
+      <h1 class="display-5 fw-bold text-warning">400</h1>
+      <h2 class="h4 fw-bold mb-2">Bad Request</h2>
+      <p class="text-slate small mb-4">
+        The request could not be processed. This may happen if a form session expired or required security tokens were missing.
+      </p>
+      <a href="{{ url_for('public.index') }}" class="btn btn-emerald">Return to Homepage</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

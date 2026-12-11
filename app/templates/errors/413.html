@@ -1,0 +1,16 @@
+{% extends "layouts/base.html" %}
+{% block title %}413 Upload Too Large — {{ APP_NAME }}{% endblock %}
+{% block content %}
+<section class="ig-section">
+  <div class="container text-center">
+    <div class="ig-card p-5 mx-auto" style="max-width:520px;">
+      <h1 class="display-5 fw-bold text-warning">413</h1>
+      <h2 class="h4 fw-bold mb-2">Upload Too Large</h2>
+      <p class="text-slate small mb-4">
+        The uploaded file exceeds InfraGuard's maximum allowed size (10 MB). Please choose a smaller JPEG, PNG, or WebP photograph.
+      </p>
+      <a href="{{ url_for('public.index') }}" class="btn btn-emerald">Return to Homepage</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

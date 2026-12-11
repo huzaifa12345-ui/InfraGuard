@@ -1,0 +1,145 @@
+{% extends "layouts/admin_base.html" %}
+{% from "components/status_badge.html" import render_status_badge %}
+{% block title %}Overview — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Overview</li>{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Operations Overview</h1>
+    <p class="small text-slate mb-0">Live metrics derived directly from the InfraGuard database.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.complaints_list') }}" class="btn btn-emerald btn-sm px-3">Manage Complaints</a>
+    <a href="{{ url_for('admin.verification_queue') }}" class="btn btn-outline-forest btn-sm px-3">Verification Queue ({{ stats.awaiting_verification }})</a>
+  </div>
+</div>
+
+<!-- 10 Live Database KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Total Complaints</div><div class="ig-kpi-val">{{ stats.total_complaints }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Pending Reviews</div><div class="ig-kpi-val text-warning">{{ stats.pending_review }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Approved</div><div class="ig-kpi-val text-primary">{{ stats.approved }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Assigned Tasks</div><div class="ig-kpi-val">{{ stats.assigned }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Active Repairs</div><div class="ig-kpi-val text-primary">{{ stats.active_repairs }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Awaiting Verify</div><div class="ig-kpi-val text-warning">{{ stats.awaiting_verification }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Resolved Complaints</div><div class="ig-kpi-val" style="color:var(--ig-emerald);">{{ stats.resolved }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Rejected Complaints</div><div class="ig-kpi-val text-danger">{{ stats.rejected }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Available Workers</div><div class="ig-kpi-val" style="color:var(--ig-emerald);">{{ stats.available_workers }} / {{ stats.total_workers }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ig-kpi-card"><div class="ig-kpi-lbl">Avg Resolution Time</div><div class="ig-kpi-val">{{ (stats.avg_resolution_hours ~ 'h') if stats.avg_resolution_hours is not none else 'N/A' }}</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8 d-flex flex-column gap-4">
+    <!-- Recent Complaints -->
+    <div class="ig-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">Recent Complaints</h2>
+        <a href="{{ url_for('admin.complaints_list') }}" class="small fw-semibold text-decoration-none" style="color:var(--ig-emerald);">View All &rarr;</a>
+      </div>
+      {% if recent_complaints %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light"><tr><th>Ref</th><th>Issue</th><th>Priority</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for c in recent_complaints %}
+            <tr>
+              <td class="fw-bold text-nowrap">{{ c.reference_code }}</td>
+              <td><div class="fw-semibold">{{ c.title }}</div><div class="text-slate">{{ c.category }} &bull; {{ c.address_text }}</div></td>
+              <td><span class="badge text-bg-light border">{{ c.priority }}</span></td>
+              <td>{{ render_status_badge(c.status) }}</td>
+              <td class="text-end"><a href="{{ url_for('admin.complaint_detail', complaint_id=c.id) }}" class="btn btn-outline-forest btn-sm">Review</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-slate mb-0">No complaints recorded yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Urgent Issues & Pending Verification -->
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="ig-card p-4 h-100">
+          <h2 class="h6 fw-bold mb-3">Urgent Active Issues (Critical / High)</h2>
+          {% if urgent_complaints %}
+            <ul class="list-group list-group-flush small">
+              {% for u in urgent_complaints %}
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <div><a href="{{ url_for('admin.complaint_detail', complaint_id=u.id) }}" class="fw-semibold text-decoration-none">{{ u.reference_code }}</a><div class="text-slate">{{ u.category }} &bull; {{ u.priority }}</div></div>
+                {{ render_status_badge(u.status) }}
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-slate mb-0">No active Critical or High priority issues.</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="ig-card p-4 h-100">
+          <h2 class="h6 fw-bold mb-3">Pending Repair Verifications</h2>
+          {% if pending_verification %}
+            <ul class="list-group list-group-flush small">
+              {% for pv in pending_verification %}
+              <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <div><div class="fw-semibold">{{ pv.reference_code }}</div><div class="text-slate">{{ pv.category }}</div></div>
+                <a href="{{ url_for('admin.verification_detail', complaint_id=pv.id) }}" class="btn btn-emerald btn-sm">Verify</a>
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-slate mb-0">Verification queue is clear.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Worker Workload + Nearby Related Insights -->
+  <div class="col-xl-4 d-flex flex-column gap-4">
+    <div class="ig-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Worker Workload</h2>
+        <a href="{{ url_for('admin.workers_list') }}" class="small text-decoration-none" style="color:var(--ig-emerald);">Manage</a>
+      </div>
+      {% if worker_workloads %}
+        {% for row in worker_workloads %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small mb-1">
+            <span class="fw-semibold">{{ row.profile.employee_code }} ({{ row.profile.availability_status }})</span>
+            <span class="text-slate">{{ row.active_tasks }}/{{ row.profile.max_active_tasks }}</span>
+          </div>
+          <div class="progress" style="height:6px;">
+            <div class="progress-bar bg-success" style="width:{{ [100, (row.active_tasks / row.profile.max_active_tasks * 100)|round]|min }}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="small text-slate mb-0">No workers provisioned yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="ig-card p-4">
+      <h2 class="h6 fw-bold mb-2">Nearby Related Issue Insights</h2>
+      <p class="small text-slate mb-3">Combined inspection flags (proximity never implies causation).</p>
+      {% if related_insights and (related_insights.combined_inspection or related_insights.recurring_damage) %}
+        {% for item in related_insights.combined_inspection %}
+          <div class="p-2 rounded bg-mint border small mb-2">
+            <strong>Combined Inspection:</strong> {{ item.primary_ref }} &amp; {{ item.related_ref }} ({{ item.distance_meters }}m)
+          </div>
+        {% endfor %}
+        {% for rec in related_insights.recurring_damage %}
+          <div class="p-2 rounded bg-light border small mb-2">
+            <strong>Recurring Wear:</strong> {{ rec.active_ref }} near resolved {{ rec.previous_resolved_ref }} ({{ rec.distance_meters }}m)
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="small text-slate mb-0">No nearby cross-domain or recurring clusters.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

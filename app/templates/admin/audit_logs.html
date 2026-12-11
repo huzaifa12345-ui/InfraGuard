@@ -1,0 +1,35 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Audit Logs — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Audit Logs</li>{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Administrative Audit Logs</h1>
+    <p class="small text-slate mb-0">Immutable governance trail (secrets, passwords, and raw tokens are never logged).</p>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="search" name="action" value="{{ action_filter }}" class="form-control form-control-sm" placeholder="Filter by action...">
+    <button type="submit" class="btn btn-emerald btn-sm">Filter</button>
+  </form>
+</div>
+
+<div class="ig-card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead class="table-light"><tr><th>Timestamp (UTC)</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="text-slate text-nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '' }}</td>
+          <td>{{ log.actor.email if log.actor else 'System / Anonymous' }}</td>
+          <td><code>{{ log.action }}</code></td>
+          <td>{{ log.target_type }}#{{ log.target_id or '-' }}</td>
+          <td>{{ log.details or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

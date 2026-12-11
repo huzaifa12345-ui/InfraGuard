@@ -1,0 +1,143 @@
+<footer class="ig-footer" aria-label="Site footer">
+  <!-- Footer Upper Community CTA -->
+  <div class="ig-footer-upper">
+    <div class="container">
+      <div class="row align-items-center gy-3">
+        <div class="col-lg-7">
+          <h2 class="h4 fw-bold text-white mb-1">Spotted a damaged road or blocked drain?</h2>
+          <p class="small mb-0" style="color:#CBD5E1;">
+            Every verified report helps maintenance crews prioritize repairs and keep neighborhoods moving safely.
+          </p>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+          <a href="{{ url_for('public.report_entry') }}" class="btn btn-emerald px-4">
+            Report an Issue
+          </a>
+          <a href="{{ url_for('public.contact') }}" class="btn btn-outline-light px-4">
+            Contact Support
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 5-Column Footer -->
+  <div class="ig-footer-main">
+    <div class="container">
+      <div class="ig-footer-grid">
+        <!-- Column 1: Brand -->
+        <div>
+          <a href="{{ url_for('public.index') }}" class="d-inline-block mb-3" aria-label="InfraGuard Home">
+            <img src="{{ url_for('static', filename='images/logo-dark.svg') }}" alt="InfraGuard — Report. Repair. Rebuild." width="186" height="39">
+          </a>
+          <p class="small mb-2" style="color:#CBD5E1;">
+            <strong>{{ APP_TAGLINE }}</strong> — An intelligent civic platform connecting citizens,
+            administrators, and field crews to report, verify, and resolve road and drainage issues.
+          </p>
+          <p class="small mb-3" style="color:#94A3B8;">
+            University Web Technology academic demonstration project. Not affiliated with any official municipal or government agency.
+          </p>
+          {% if SOCIAL_LINKS %}
+            <div class="d-flex gap-2">
+              {% for label, href, icon in SOCIAL_LINKS %}
+                <a href="{{ href }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light" aria-label="{{ label }}">
+                  <i data-lucide="{{ icon }}" style="width:15px;height:15px;"></i>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Column 2: Platform -->
+        <div>
+          <h3 class="ig-footer-heading">Platform</h3>
+          <ul class="ig-footer-links">
+            <li><a href="{{ url_for('public.index') }}">Home</a></li>
+            <li><a href="{{ url_for('public.index') }}#how-it-works">How It Works</a></li>
+            <li><a href="{{ url_for('public.index') }}#service-road">Road Maintenance</a></li>
+            <li><a href="{{ url_for('public.index') }}#service-drainage">Drainage Maintenance</a></li>
+            <li><a href="{{ url_for('public.index') }}#issue-map">Issue Map</a></li>
+            <li><a href="{{ url_for('public.about') }}">About InfraGuard</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Citizen Services -->
+        <div>
+          <h3 class="ig-footer-heading">Citizen Services</h3>
+          <ul class="ig-footer-links">
+            <li><a href="{{ url_for('public.report_entry') }}">Report an Issue</a></li>
+            <li><a href="{{ url_for('citizen.dashboard') }}">My Complaints</a></li>
+            <li><a href="{{ url_for('public.track_complaint') }}">Track Complaint</a></li>
+            <li><a href="{{ url_for('public.notifications_history') }}">Notifications</a></li>
+            <li><a href="{{ url_for('public.help_center') }}">Help Center</a></li>
+            <li><a href="{{ url_for('public.index') }}#faq">Frequently Asked Questions</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 4: Account Access -->
+        <div>
+          <h3 class="ig-footer-heading">Account Access</h3>
+          <ul class="ig-footer-links">
+            <li><a href="{{ url_for('auth.login_citizen') }}">Citizen Login</a></li>
+            <li><a href="{{ url_for('auth.register') }}">Citizen Registration</a></li>
+            <li><a href="{{ url_for('auth.login_worker') }}">Worker Login</a></li>
+            <li><a href="{{ url_for('auth.login_admin') }}">Administrator Login</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 5: Support and Legal -->
+        <div>
+          <h3 class="ig-footer-heading">Support &amp; Legal</h3>
+          <ul class="ig-footer-links">
+            <li><a href="{{ url_for('public.contact') }}">Contact Support</a></li>
+            <li><a href="{{ url_for('public.privacy_policy') }}">Privacy Policy</a></li>
+            <li><a href="{{ url_for('public.terms_and_conditions') }}">Terms and Conditions</a></li>
+            <li><a href="{{ url_for('public.accessibility_statement') }}">Accessibility Statement</a></li>
+            <li><a href="{{ url_for('public.image_upload_guidelines') }}">Image Upload Guidelines</a></li>
+            <li><a href="{{ url_for('public.responsible_use_policy') }}">Responsible Use Policy</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Information Strip -->
+  <div class="ig-footer-strip">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <strong class="text-white">Service Area:</strong> {{ SERVICE_AREA }}
+          &nbsp;&bull;&nbsp;
+          <span>Educational Prototype (v{{ APP_VERSION }})</span>
+          {% if SUPPORT_EMAIL %}
+            &nbsp;&bull;&nbsp;
+            <span>Support: <a href="mailto:{{ SUPPORT_EMAIL }}" style="color:#6EE7B7;">{{ SUPPORT_EMAIL }}</a></span>
+          {% endif %}
+        </div>
+        <div>
+          Map tiles &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:#CBD5E1;">OpenStreetMap</a> contributors (ODbL).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Bottom Bar -->
+  <div class="ig-footer-bottom">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          &copy; {{ CURRENT_YEAR }} {{ APP_NAME }} — Academic Civic-Tech Project.
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <a href="{{ url_for('public.privacy_policy') }}">Privacy Policy</a>
+          <a href="{{ url_for('public.terms_and_conditions') }}">Terms of Use</a>
+          <a href="{{ url_for('public.accessibility_statement') }}">Accessibility</a>
+          <a href="#top" id="ig-back-to-top" class="btn btn-sm btn-outline-light d-inline-flex align-items-center gap-1 ms-md-2">
+            <i data-lucide="arrow-up" style="width:14px;height:14px;"></i>
+            <span>Back to Top</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>

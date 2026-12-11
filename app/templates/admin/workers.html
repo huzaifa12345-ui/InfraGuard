@@ -1,0 +1,80 @@
+{% extends "layouts/admin_base.html" %}
+{% block title %}Workers — Admin Command Center | {{ APP_NAME }}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">Workers</li>{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Worker Management</h1>
+    <p class="small text-slate mb-0">Provision field crews, manage availability states, specializations, capacity, and secure credential resets.</p>
+  </div>
+</div>
+
+<!-- Provision New Worker Form -->
+<div class="ig-card p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Create New Worker Account</h2>
+  <form method="post" action="{{ url_for('admin.create_worker') }}" class="row g-2 small align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-3"><label class="form-label mb-1">Full Name</label><input type="text" name="full_name" class="form-control form-control-sm" required></div>
+    <div class="col-md-3"><label class="form-label mb-1">Email</label><input type="email" name="email" class="form-control form-control-sm" required></div>
+    <div class="col-md-2"><label class="form-label mb-1">Employee Code</label><input type="text" name="employee_code" class="form-control form-control-sm" placeholder="IG-WRK-105" required></div>
+    <div class="col-md-2"><label class="form-label mb-1">Specialization</label><input type="text" name="specialization" class="form-control form-control-sm" value="Road & Drainage"></div>
+    <div class="col-md-2"><label class="form-label mb-1">Service Zone</label><input type="text" name="service_zone" class="form-control form-control-sm" value="Central Sector"></div>
+    <div class="col-md-3"><label class="form-label mb-1">Initial Password (8+ chars, letters &amp; digits)</label><input type="password" name="password" class="form-control form-control-sm" required minlength="8"></div>
+    <div class="col-md-2"><label class="form-label mb-1">Max Active Tasks</label><input type="number" name="max_active_tasks" class="form-control form-control-sm" min="1" max="20" value="5"></div>
+    <div class="col-md-2"><button type="submit" class="btn btn-emerald btn-sm w-100">Create Worker</button></div>
+  </form>
+</div>
+
+<!-- Worker Profiles Table -->
+<div class="ig-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle small mb-0">
+      <thead class="table-light">
+        <tr><th>Worker</th><th>Specialization &amp; Zone</th><th>Availability &amp; Capacity</th><th>Workload</th><th class="text-end">Security Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for row in worker_rows %}
+        {% set wp = row.profile %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ wp.user.full_name }}</div>
+            <div class="text-slate">{{ wp.employee_code }} &bull; {{ wp.user.email }}</div>
+            <div class="text-slate">Completed: {{ wp.completed_tasks_count }}</div>
+          </td>
+          <td colspan="2">
+            <form method="post" action="{{ url_for('admin.update_worker_profile', worker_profile_id=wp.id) }}" class="row g-1 align-items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="col-md-4"><input type="text" name="specialization" value="{{ wp.specialization }}" class="form-control form-control-sm" aria-label="Specialization"></div>
+              <div class="col-md-3"><input type="text" name="service_zone" value="{{ wp.service_zone }}" class="form-control form-control-sm" aria-label="Service zone"></div>
+              <div class="col-md-3">
+                <select name="availability_status" class="form-select form-select-sm" aria-label="Availability">
+                  {% for st in availability_states %}<option value="{{ st }}" {% if wp.availability_status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-2 d-flex gap-1">
+                <input type="number" name="max_active_tasks" value="{{ wp.max_active_tasks }}" min="1" max="20" class="form-control form-control-sm" style="width:54px;" aria-label="Max tasks">
+                <button type="submit" class="btn btn-outline-forest btn-sm">Save</button>
+              </div>
+            </form>
+          </td>
+          <td><strong>{{ row.active_tasks }}</strong> / {{ wp.max_active_tasks }}</td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="{{ url_for('admin.toggle_worker_active', user_id=wp.user_id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm {% if wp.user.is_active_account %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                {{ 'Deactivate' if wp.user.is_active_account else 'Activate' }}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('admin.reset_worker_credentials', user_id=wp.user_id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-light border btn-sm">Reset Token</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
