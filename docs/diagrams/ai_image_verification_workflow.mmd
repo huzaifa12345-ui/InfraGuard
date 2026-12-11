@@ -1,0 +1,10 @@
+flowchart TD
+    U[Citizen Uploads File] --> S1[Check Size <= 10MB & Magic Bytes via Pillow]
+    S1 -->|Invalid / Bomb / Corrupt| ERR[Reject Upload (HTTP 400)]
+    S1 -->|Valid JPG/PNG/WebP| S2[Strip EXIF & Store Privately in instance/uploads/]
+    S2 --> M{Trained MobileNetV3 Checkpoint Installed?}
+    M -->|No| MAN[Honest Service-Unavailable Notice -> Manual Review Opt-In]
+    M -->|Yes| INF[CPU MobileNetV3-Small 5-Class Inference]
+    INF -->|Relevant >= Threshold| OK[Proceed to Step 2 with Suggested Category]
+    INF -->|Irrelevant >= Threshold| BLK[Block Progression: Request Road/Drainage Photo]
+    INF -->|Uncertain| MAN

@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant C as Citizen
+    participant App as InfraGuard Backend
+    participant A as Administrator
+    participant W as Field Worker
+    C->>App: POST Photo + Details + Location (Step 1-4)
+    App-->>A: Create New Complaint Notification
+    A->>App: Approve Complaint & Assign Worker
+    App-->>W: Create Assignment Notification
+    App-->>C: Notify Crew Assigned
+    W->>App: Accept -> Start Work -> Upload Before/After -> Submit
+    App-->>A: Create Verification Needed Notification
+    A->>App: Approve Repair & Resolve
+    App-->>C: Notify Resolved (Primary + Linked Followers)
+    C->>App: Download PDF & Submit Feedback
