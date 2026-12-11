@@ -1,0 +1,78 @@
+{
+  "model": "TF-IDF + Logistic Regression (Scikit-learn Pipeline)",
+  "trained_at_utc": "2026-12-07T13:46:36.076175+00:00",
+  "dataset_path": "ml\\datasets\\text_classification_dataset.csv",
+  "total_examples": 120,
+  "split_sizes": {
+    "train": 79,
+    "val": 20,
+    "test": 21
+  },
+  "classes": [
+    "Road",
+    "Drainage",
+    "Other / Uncertain"
+  ],
+  "validation_metrics": {
+    "accuracy": 0.8,
+    "macro_precision": 0.8024,
+    "macro_recall": 0.8095,
+    "macro_f1": 0.7966
+  },
+  "test_metrics": {
+    "accuracy": 0.8095,
+    "macro_precision": 0.8333,
+    "macro_recall": 0.8095,
+    "macro_f1": 0.8141,
+    "per_class": {
+      "Road": {
+        "precision": 0.8333333333333334,
+        "recall": 0.7142857142857143,
+        "f1-score": 0.7692307692307693,
+        "support": 7.0
+      },
+      "Drainage": {
+        "precision": 0.6666666666666666,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.75,
+        "support": 7.0
+      },
+      "Other / Uncertain": {
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.9230769230769231,
+        "support": 7.0
+      },
+      "accuracy": 0.8095238095238095,
+      "macro avg": {
+        "precision": 0.8333333333333334,
+        "recall": 0.8095238095238094,
+        "f1-score": 0.8141025641025642,
+        "support": 21.0
+      },
+      "weighted avg": {
+        "precision": 0.8333333333333334,
+        "recall": 0.8095238095238095,
+        "f1-score": 0.8141025641025641,
+        "support": 21.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        5,
+        2,
+        0
+      ],
+      [
+        1,
+        6,
+        0
+      ],
+      [
+        0,
+        1,
+        6
+      ]
+    ]
+  }
+}
