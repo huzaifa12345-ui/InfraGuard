@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 452" width="860" height="452" font-family="Inter, Segoe UI, sans-serif">
+<rect width="860" height="452" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="36" y="42" font-size="20" font-weight="700" fill="#102C29">End-to-End Maintenance Activity Flow</text>
+<rect x="36" y="68" width="788" height="66" rx="12" fill="#F1F8F5" stroke="#087F5B" stroke-width="2"/>
+<text x="56" y="94" font-size="14.5" font-weight="700" fill="#102C29">Phase 1 — Citizen Submission</text>
+<text x="56" y="116" font-size="12.5" fill="#475569">Photo Upload -> Security/ML Check -> Details & Map -> Duplicate Check -> Save</text>
+<line x1="430" y1="134" x2="430" y2="154" stroke="#087F5B" stroke-width="2"/>
+<polygon points="425,151 435,151 430,158" fill="#087F5B"/>
+<rect x="36" y="158" width="788" height="66" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+<text x="56" y="184" font-size="14.5" font-weight="700" fill="#102C29">Phase 2 — Admin Triage & Dispatch</text>
+<text x="56" y="206" font-size="12.5" fill="#475569">Review Evidence -> Set Priority -> Rank Available Workers -> Assign Task</text>
+<line x1="430" y1="224" x2="430" y2="244" stroke="#087F5B" stroke-width="2"/>
+<polygon points="425,241 435,241 430,248" fill="#087F5B"/>
+<rect x="36" y="248" width="788" height="66" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+<text x="56" y="274" font-size="14.5" font-weight="700" fill="#102C29">Phase 3 — Field Execution</text>
+<text x="56" y="296" font-size="12.5" fill="#475569">Accept -> Start Work -> Progress/Delay Updates -> Before & After Evidence -> Submit</text>
+<line x1="430" y1="314" x2="430" y2="334" stroke="#087F5B" stroke-width="2"/>
+<polygon points="425,331 435,331 430,338" fill="#087F5B"/>
+<rect x="36" y="338" width="788" height="66" rx="12" fill="#F1F8F5" stroke="#087F5B" stroke-width="2"/>
+<text x="56" y="364" font-size="14.5" font-weight="700" fill="#102C29">Phase 4 — Verification & Closure</text>
+<text x="56" y="386" font-size="12.5" fill="#475569">Admin Before/After Comparison -> Resolve (or Return for Correction) -> Citizen Feedback</text>
+</svg>

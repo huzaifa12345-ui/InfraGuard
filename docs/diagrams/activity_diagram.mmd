@@ -1,0 +1,11 @@
+flowchart TD
+    A[Citizen Uploads Photo] --> B[Server Security & ML Relevance Check]
+    B -->|Relevant or Manual Review| C[Enter Category, Description & Map Pin]
+    C --> D[Haversine + TF-IDF Duplicate Check]
+    D -->|New Report| E[Save Complaint + Notify Admins]
+    E --> F[Admin Approves & Assigns Worker]
+    F --> G[Worker Accepts, Repairs & Uploads Before/After Photos]
+    G --> H[Admin Compares Before/After Evidence]
+    H -->|Approved| I[Mark Resolved + Notify Citizen & Followers]
+    H -->|Needs Fix| J[Return for Correction -> Worker Revisits]
+    J --> G

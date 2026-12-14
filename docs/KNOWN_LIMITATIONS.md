@@ -1,0 +1,10 @@
+# InfraGuard — Known Limitations & Scope Notes
+
+In keeping with honest academic engineering practices, the following limitations are explicitly documented:
+
+1. **Image Relevance Checkpoint Requires Local Licensed Dataset:** The PyTorch MobileNetV3-Small training pipeline (`ml/image_classifier/train.py`), dataset validator, and CPU inference loader are complete and tested, but a pre-trained `.pt` checkpoint is not bundled in the repository because licensed multi-class road, drainage, waterlogging, normal-road, and irrelevant-object images (such as RDD2022 + drainage/irrelevant sets) must be obtained locally per `docs/DATASET_SOURCES.md`. While uninstalled, the platform transparently routes validated photographs through the clearly labeled **Manual Administrative Review** pathway and never claims AI verification.
+2. **SQLite Concurrency:** SQLite (`PRAGMA foreign_keys=ON`) is ideal for local university demonstration and single-instance Waitress serving, but high-concurrency multi-worker municipal deployments should migrate `DATABASE_URL` to PostgreSQL.
+3. **Optional Outbound SMTP:** Password reset emails use standard SMTP when `MAIL_SERVER` and `MAIL_FROM` are configured in `.env`. When unconfigured in local development, an honest development-only single-use recovery link is displayed on the Forgot Password page.
+4. **CDN Frontend Assets & OpenStreetMap Tiles:** Bootstrap 5, Leaflet, Three.js, GSAP, Lucide Icons, Chart.js, and OpenStreetMap base tiles load over HTTPS in the browser. Offline environments will lose map tiles and CDN scripts (the UI degrades gracefully with an offline banner, accessible list view, and WebGL/map fallbacks).
+5. **Browser Geolocation Secure Context:** Browser GPS requires `https://` or `http://127.0.0.1` / `localhost`. Manual map pin placement and coordinate/address entry remain available on all origins.
+6. **Academic Demonstration Notice:** InfraGuard is a university Web Technology project and is not affiliated with any official government or municipal agency.

@@ -1,0 +1,16 @@
+stateDiagram-v2
+    [*] --> PendingReview: Citizen Submits
+    PendingReview --> Approved: Admin Approves
+    PendingReview --> Rejected: Admin Rejects (Reason Required)
+    PendingReview --> InformationRequired: Admin Requests Info
+    InformationRequired --> PendingReview: Updated
+    Approved --> Assigned: Admin Assigns Worker
+    Assigned --> Accepted: Worker Accepts
+    Accepted --> InProgress: Worker Starts Work
+    InProgress --> AwaitingVerification: Worker Uploads Before+After Evidence
+    AwaitingVerification --> Resolved: Admin Verifies & Approves
+    AwaitingVerification --> ReturnedForCorrection: Admin Returns (Remarks Required)
+    ReturnedForCorrection --> InProgress: Worker Resumes
+    ReturnedForCorrection --> AwaitingVerification: Worker Resubmits Evidence
+    Resolved --> [*]
+    Rejected --> [*]

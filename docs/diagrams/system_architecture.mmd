@@ -1,0 +1,14 @@
+flowchart LR
+    Browser["Browser UI (Living City 3D / Leaflet / Bootstrap 5 / Chart.js)"] --> Waitress["Waitress WSGI Server (127.0.0.1:5000)"]
+    Waitress --> Flask["Flask App Factory (CSRF / Limiter / CSP / Session Timeout)"]
+    Flask --> BP_Pub["Public Blueprint (/, /track, /contact, /notifications, /files)"]
+    Flask --> BP_Auth["Auth Blueprint (/auth/login/{role}, /register, /reset)"]
+    Flask --> BP_Cit["Citizen Blueprint (/citizen/dashboard, 4-Step Wizard, PDF)"]
+    Flask --> BP_Adm["Admin Blueprint (/admin/* 10 Command Center Views)"]
+    Flask --> BP_Wrk["Worker Blueprint (/worker/dashboard, Tasks, Evidence)"]
+    BP_Cit --> Services["Domain Services (Lifecycle, Duplicate, Image Verify, PDF, Audit)"]
+    BP_Adm --> Services
+    BP_Wrk --> Services
+    Services --> ML["ML Layer (TF-IDF LogReg + MobileNetV3-Small Pipeline)"]
+    Services --> DB[("SQLite DB (18 Tables, PRAGMA foreign_keys=ON)")]
+    Services --> Files[("Private Uploads (instance/uploads/)")]
