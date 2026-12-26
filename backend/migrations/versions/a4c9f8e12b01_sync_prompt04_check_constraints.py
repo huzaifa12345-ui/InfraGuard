@@ -12,29 +12,49 @@ down_revision = "db344274d035"
 branch_labels = None
 depends_on = None
 
+CATEGORY_CHECK = "category IN ('road_repair', 'drainage', 'other')"
+ISSUE_TYPE_CHECK = (
+    "issue_type IN ('pothole', 'broken_road', 'road_crack', 'damaged_surface', "
+    "'blocked_drain', 'waterlogging', 'overflowing_drain', 'broken_manhole', 'other')"
+)
+STATUS_CHECK = (
+    "status IN ('pending', 'approved', 'assigned', 'in_progress', "
+    "'work_submitted', 'returned_for_correction', 'resolved', 'rejected')"
+)
+ASSIGNMENT_STATUS_CHECK = (
+    "assignment_status IN ('assigned', 'accepted', 'in_progress', "
+    "'submitted', 'completed', 'reassigned', 'cancelled')"
+)
+
 
 def upgrade():
-    with op.batch_alter_table("complaints", schema=None, recreate="always") as batch_op:
-        batch_op.drop_constraint("valid_complaint_category", type_="check")
-        batch_op.drop_constraint("valid_complaint_status", type_="check")
-        batch_op.create_check_constraint(
-            "valid_complaint_category",
-            "category IN ('road_repair', 'drainage', 'other')",
-        )
-        batch_op.create_check_constraint(
-            "valid_complaint_issue_type",
-            "issue_type IN ('pothole', 'broken_road', 'road_crack', 'damaged_surface', 'blocked_drain', 'waterlogging', 'overflowing_drain', 'broken_manhole', 'other')",
-        )
-        batch_op.create_check_constraint(
-            "valid_complaint_status",
-            "status IN ('pending', 'approved', 'assigned', 'in_progress', 'work_submitted', 'returned_for_correction', 'resolved', 'rejected')",
-        )
+    dialect = op.get_bind().dialect.name
 
-    with op.batch_alter_table("worker_assignments", schema=None, recreate="always") as batch_op:
-        batch_op.drop_constraint("valid_assignment_status", type_="check")
-        batch_op.create_check_constraint(
-            "valid_assignment_status",
-            "assignment_status IN ('assigned', 'accepted', 'in_progress', 'submitted', 'completed', 'reassigned', 'cancelled')",
+    if dialect == "sqlite":
+        with op.batch_alter_table("complaints", schema=None, recreate="always") as batch_op:
+            batch_op.drop_constraint("valid_complaint_category", type_="check")
+            batch_op.drop_constraint("valid_complaint_status", type_="check")
+            batch_op.create_check_constraint("valid_complaint_category", CATEGORY_CHECK)
+            batch_op.create_check_constraint("valid_complaint_issue_type", ISSUE_TYPE_CHECK)
+            batch_op.create_check_constraint("valid_complaint_status", STATUS_CHECK)
+
+        with op.batch_alter_table("worker_assignments", schema=None, recreate="always") as batch_op:
+            batch_op.drop_constraint("valid_assignment_status", type_="check")
+            batch_op.create_check_constraint("valid_assignment_status", ASSIGNMENT_STATUS_CHECK)
+    else:
+        # PostgreSQL supports native ALTER TABLE DROP/ADD CONSTRAINT without recreating tables
+        op.execute("ALTER TABLE complaints DROP CONSTRAINT IF EXISTS ck_complaints_valid_complaint_category")
+        op.execute("ALTER TABLE complaints DROP CONSTRAINT IF EXISTS ck_complaints_valid_complaint_issue_type")
+        op.execute("ALTER TABLE complaints DROP CONSTRAINT IF EXISTS ck_complaints_valid_complaint_status")
+        op.create_check_constraint("ck_complaints_valid_complaint_category", "complaints", CATEGORY_CHECK)
+        op.create_check_constraint("ck_complaints_valid_complaint_issue_type", "complaints", ISSUE_TYPE_CHECK)
+        op.create_check_constraint("ck_complaints_valid_complaint_status", "complaints", STATUS_CHECK)
+
+        op.execute("ALTER TABLE worker_assignments DROP CONSTRAINT IF EXISTS ck_worker_assignments_valid_assignment_status")
+        op.create_check_constraint(
+            "ck_worker_assignments_valid_assignment_status",
+            "worker_assignments",
+            ASSIGNMENT_STATUS_CHECK,
         )
 
 
