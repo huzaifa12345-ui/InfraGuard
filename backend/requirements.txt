@@ -1,0 +1,28 @@
+# Core Flask & REST API
+Flask>=3.1.0,<4.0
+Werkzeug>=3.1.0,<4.0
+Flask-SQLAlchemy>=3.1.1,<4.0
+Flask-Migrate>=4.1.0,<5.0
+Flask-CORS>=5.0.0,<6.0
+Flask-Limiter>=3.8.0,<4.0
+SQLAlchemy>=2.0.36,<3.0
+
+# Configuration & Validation
+python-dotenv>=1.0.1,<2.0
+pydantic>=2.10.0,<3.0
+email-validator>=2.2.0,<3.0
+
+# Database Drivers (PostgreSQL for production; SQLite is built into Python)
+psycopg[binary]>=3.2.0,<4.0
+
+# Production WSGI Server & Object Storage (Render / AWS S3 / Cloudflare R2)
+gunicorn>=23.0.0,<24.0
+boto3>=1.35.0,<2.0
+
+# Machine Learning, PDF Reports & Image Processing
+scikit-learn>=1.6.0,<2.0
+reportlab>=4.2.5,<5.0
+Pillow>=11.0.0,<12.0
+
+# Testing
+pytest>=8.3.0,<9.0

@@ -1,0 +1,83 @@
+@import "leaflet/dist/leaflet.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* InfraGuard Civic Light-First Palette */
+    --ig-navy: #142C3B;
+    --ig-teal: #176B65;
+    --ig-teal-hover: #125853;
+    --ig-bg: #F4F6F5;
+    --ig-surface: #FFFFFF;
+    --ig-amber: #E7A83E;
+    --ig-charcoal: #263746;
+    --ig-muted: #718096;
+    --ig-danger: #C84A4A;
+    --ig-border: #DCE3E1;
+
+    /* Semantic HSL tokens for shadcn/ui & Tailwind */
+    --background: 150 11% 96%;        /* #F4F6F5 */
+    --foreground: 208 30% 21%;        /* #263746 */
+    --card: 0 0% 100%;                /* #FFFFFF */
+    --card-foreground: 208 30% 21%;   /* #263746 */
+    --primary: 176 65% 25%;           /* #176B65 Infrastructure Teal */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 12% 92%;
+    --secondary-foreground: 203 49% 15%; /* #142C3B Deep Navy */
+    --muted: 150 10% 92%;
+    --muted-foreground: 215 16% 52%;  /* #718096 Muted Grey */
+    --accent: 38 78% 57%;             /* #E7A83E Amber */
+    --accent-foreground: 203 49% 15%;
+    --destructive: 0 53% 54%;         /* #C84A4A Error Red */
+    --destructive-foreground: 0 0% 100%;
+    --border: 162 12% 87%;            /* #DCE3E1 */
+    --input: 162 12% 85%;
+    --ring: 176 65% 25%;
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading text-navy tracking-tight;
+  }
+
+  /* Accessible focus ring across all interactive elements */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+}
+
+/* Respect user reduced-motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

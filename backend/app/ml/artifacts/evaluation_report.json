@@ -1,0 +1,63 @@
+{
+  "model_version": "tfidf-logreg-v1.0",
+  "solver_backend": "SciPyLogisticRegression(L-BFGS-B)",
+  "trained_at": "2026-12-25T06:45:10.122912+00:00",
+  "dataset_path": "complaints_training_dataset.csv",
+  "dataset_size": 180,
+  "train_size": 144,
+  "test_size": 36,
+  "test_split_ratio": 0.2,
+  "random_state": 42,
+  "classes": [
+    "drainage",
+    "other",
+    "road_repair"
+  ],
+  "accuracy": 0.9167,
+  "macro_f1": 0.9164,
+  "weighted_f1": 0.9164,
+  "per_class": {
+    "drainage": {
+      "precision": 1.0,
+      "recall": 0.9167,
+      "f1_score": 0.9565,
+      "support": 12
+    },
+    "other": {
+      "precision": 0.8571,
+      "recall": 1.0,
+      "f1_score": 0.9231,
+      "support": 12
+    },
+    "road_repair": {
+      "precision": 0.9091,
+      "recall": 0.8333,
+      "f1_score": 0.8696,
+      "support": 12
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "drainage",
+      "other",
+      "road_repair"
+    ],
+    "matrix": [
+      [
+        11,
+        0,
+        1
+      ],
+      [
+        0,
+        12,
+        0
+      ],
+      [
+        0,
+        2,
+        10
+      ]
+    ]
+  }
+}

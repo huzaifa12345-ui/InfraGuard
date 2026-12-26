@@ -1,0 +1,50 @@
+# Render Blueprint for InfraGuard Backend + PostgreSQL
+# See docs/BACKEND_DEPLOYMENT.md and docs/DATABASE_DEPLOYMENT.md for full instructions.
+
+databases:
+  - name: infraguard-db
+    databaseName: infraguard
+    user: infraguard_user
+    plan: free
+
+services:
+  - type: web
+    name: infraguard-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && flask --app run.py db upgrade
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: infraguard-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        sync: false
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: ALLOW_DEV_RESET_TOKEN_RESPONSE
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
