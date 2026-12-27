@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { KeyRound, Plus, Power, UserCog } from "lucide-react";
+import { Check, Copy, KeyRound, Plus, Power, ShieldCheck, Sparkles, UserCog } from "lucide-react";
 import { PageTransition } from "@/components/common/MotionPrimitives";
 import {
   Badge,
@@ -39,13 +39,60 @@ export function AdminWorkersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [confirmEmail, setConfirmEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [copiedPw, setCopiedPw] = useState(false);
   const [zone, setZone] = useState("");
   const [specialization, setSpecialization] = useState<"road_repair" | "drainage" | "general">("general");
   const [maxAssignments, setMaxAssignments] = useState(5);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const TYPO_DOMAINS: Record<string, string> = {
+    "gmial.com": "gmail.com",
+    "gamil.com": "gmail.com",
+    "gnail.com": "gmail.com",
+    "gmail.co": "gmail.com",
+    "gmail.con": "gmail.com",
+    "yaho.com": "yahoo.com",
+    "hotmial.com": "hotmail.com",
+    "outlok.com": "outlook.com",
+  };
+
+  const generateStrongPassword = () => {
+    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lower = "abcdefghijkmnopqrstuvwxyz";
+    const nums = "23456789";
+    const syms = "!@#$%&*";
+    const all = upper + lower + nums + syms;
+    const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+    const chars = [pick(upper), pick(lower), pick(nums), pick(syms)];
+    for (let i = 0; i < 8; i++) chars.push(pick(all));
+    const shuffled = chars.sort(() => Math.random() - 0.5).join("");
+    setPassword(shuffled);
+    setCopiedPw(false);
+  };
+
+  const handleCopyPassword = async () => {
+    if (!password) return;
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopiedPw(true);
+      setTimeout(() => setCopiedPw(false), 2000);
+    } catch {
+      /* clipboard may be blocked in non-HTTPS contexts */
+    }
+  };
+
+  const passwordChecks = {
+    length: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    digit: /\d/.test(password),
+  };
+  const passwordStrong =
+    passwordChecks.length && passwordChecks.upper && passwordChecks.lower && passwordChecks.digit;
 
   const [editingWorker, setEditingWorker] = useState<AdminWorkerItem | null>(null);
   const [toggleTarget, setToggleTarget] = useState<AdminWorkerItem | null>(null);
@@ -71,6 +118,38 @@ export function AdminWorkersPage() {
   const handleCreateOrEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+
+    if (!editingWorker) {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanConfirm = confirmEmail.trim().toLowerCase();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+      if (!emailRegex.test(cleanEmail) || cleanEmail.includes("..")) {
+        setFormError("Please enter a valid worker email address (e.g., name@domain.com).");
+        return;
+      }
+      const domain = cleanEmail.split("@")[1] ?? "";
+      if (TYPO_DOMAINS[domain]) {
+        setFormError(`Email domain "${domain}" looks like a typo. Did you mean "@${TYPO_DOMAINS[domain]}"?`);
+        return;
+      }
+      if (cleanEmail !== cleanConfirm) {
+        setFormError("Confirm Email Address does not match Email Address. Please double-check for typos.");
+        return;
+      }
+      if (!passwordStrong) {
+        setFormError("Password must be at least 8 characters with uppercase, lowercase, and a number.");
+        return;
+      }
+    }
+
+    if (phone.trim()) {
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length < 7 || digits.length > 15) {
+        setFormError("Phone number must contain 7 to 15 digits (e.g., +92 300 1234567).");
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       if (editingWorker) {
@@ -86,18 +165,20 @@ export function AdminWorkersPage() {
       } else {
         await createAdminWorker({
           full_name: fullName,
-          email,
+          email: email.trim().toLowerCase(),
+          confirm_email: confirmEmail.trim().toLowerCase(),
           phone: phone || undefined,
           password,
           service_zone: zone || undefined,
           specialization,
           max_active_assignments: maxAssignments,
         });
-        pushToast({ title: "Worker account created", tone: "success" });
+        pushToast({ title: "Worker account created securely", tone: "success" });
       }
       setShowCreate(false);
       setFullName("");
       setEmail("");
+      setConfirmEmail("");
       setPhone("");
       setPassword("");
       setZone("");
@@ -184,7 +265,10 @@ export function AdminWorkersPage() {
       {showCreate && (
         <Card className="border-primary/30 shadow-civic">
           <CardHeader>
-            <CardTitle>{editingWorker ? `Edit Worker: ${editingWorker.full_name}` : "Create Maintenance Worker"}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+              {editingWorker ? `Edit Worker: ${editingWorker.full_name}` : "Create Maintenance Worker (Verified Onboarding)"}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleCreateOrEdit} className="grid gap-4 sm:grid-cols-2">
@@ -203,20 +287,80 @@ export function AdminWorkersPage() {
                   value={email}
                   disabled={Boolean(editingWorker)}
                   onChange={(e) => setEmail(e.target.value)}
+                  placeholder="worker.name@domain.com"
                   required
                 />
               </FieldWrapper>
-              <FieldWrapper id="w-phone" label="Phone">
-                <Input id="w-phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </FieldWrapper>
               {!editingWorker && (
-                <FieldWrapper id="w-pass" label="Initial Password (min 8 chars)" required>
-                  <PasswordInput
-                    id="w-pass"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                <FieldWrapper
+                  id="w-email-confirm"
+                  label="Confirm Email Address"
+                  helperText="Re-type email carefully to prevent login typos."
+                  required
+                >
+                  <Input
+                    id="w-email-confirm"
+                    type="email"
+                    value={confirmEmail}
+                    onChange={(e) => setConfirmEmail(e.target.value)}
+                    placeholder="Re-enter worker email"
                     required
                   />
+                </FieldWrapper>
+              )}
+              <FieldWrapper id="w-phone" label="Phone" helperText="7–15 digits (e.g., +92 300 1234567)">
+                <Input id="w-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+92 300 1234567" />
+              </FieldWrapper>
+              {!editingWorker && (
+                <FieldWrapper id="w-pass" label="Initial Strong Password" required>
+                  <div className="space-y-2">
+                    <div className="flex gap-1.5">
+                      <div className="flex-1">
+                        <PasswordInput
+                          id="w-pass"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Min 8 chars, A-Z, a-z, 0-9"
+                          required
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={generateStrongPassword}
+                        title="Generate secure random password"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        Generate
+                      </Button>
+                      {password && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => void handleCopyPassword()}
+                          title="Copy password"
+                        >
+                          {copiedPw ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                        </Button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <span className={passwordChecks.length ? "text-primary font-medium" : "text-muted-foreground"}>
+                        {passwordChecks.length ? "✓" : "•"} 8+ chars
+                      </span>
+                      <span className={passwordChecks.upper ? "text-primary font-medium" : "text-muted-foreground"}>
+                        {passwordChecks.upper ? "✓" : "•"} Uppercase
+                      </span>
+                      <span className={passwordChecks.lower ? "text-primary font-medium" : "text-muted-foreground"}>
+                        {passwordChecks.lower ? "✓" : "•"} Lowercase
+                      </span>
+                      <span className={passwordChecks.digit ? "text-primary font-medium" : "text-muted-foreground"}>
+                        {passwordChecks.digit ? "✓" : "•"} Number
+                      </span>
+                    </div>
+                  </div>
                 </FieldWrapper>
               )}
               <FieldWrapper id="w-spec" label="Specialization">

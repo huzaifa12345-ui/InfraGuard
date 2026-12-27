@@ -18,6 +18,7 @@ from app.models.complaint import Complaint
 from app.models.user import User, WorkerAvailability
 from app.schemas.worker_schema import (
     AssignComplaintRequest,
+    CancelAssignmentRequest,
     CreateWorkerRequest,
     ReassignComplaintRequest,
     UpdateWorkerAvailabilityRequest,
@@ -25,6 +26,7 @@ from app.schemas.worker_schema import (
 )
 from app.services.audit_service import record_audit_event
 from app.services.complaint_service import get_complaint_by_code
+from app.services.notification_service import create_notification
 from app.services.status_service import transition_complaint_status
 from app.services.storage_service import read_private_file_bytes, validate_and_store_private_image
 from app.utils.exceptions import (
@@ -480,3 +482,159 @@ def get_authorized_evidence_file(
         raise AuthorizationError("You may only view your own submitted repair evidence.")
 
     return ev, read_private_file_bytes(ev.storage_key)
+
+
+def cancel_assignment(
+    admin: User,
+    assignment_id: int,
+    payload: CancelAssignmentRequest,
+) -> WorkerAssignment:
+    """Admin cancels/unassigns an active worker assignment and returns complaint to Approved."""
+    assignment = db.session.get(WorkerAssignment, assignment_id)
+    if assignment is None or not assignment.is_active:
+        raise NotFoundError(f"Active assignment {assignment_id} was not found.")
+
+    complaint = db.session.get(Complaint, assignment.complaint_id)
+    if complaint is None:
+        raise NotFoundError("Associated complaint not found.")
+    if complaint.status in {ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED, ComplaintStatus.WORK_SUBMITTED}:
+        raise ValidationAppError(
+            f"Cannot unassign a complaint in '{complaint.status}' status."
+        )
+
+    old_worker = db.session.get(User, assignment.worker_id)
+    assignment.is_active = False
+    assignment.assignment_status = AssignmentStatus.CANCELLED
+    assignment.updated_at = utc_now()
+
+    if old_worker and old_worker.availability:
+        old_worker.availability.current_active_assignments = max(
+            0, old_worker.availability.current_active_assignments - 1
+        )
+        if old_worker.availability.availability_status == AvailabilityStatus.BUSY:
+            old_worker.availability.availability_status = AvailabilityStatus.AVAILABLE
+
+    transition_complaint_status(
+        complaint=complaint,
+        new_status=ComplaintStatus.APPROVED,
+        actor=admin,
+        remarks=f"Unassigned from {old_worker.full_name if old_worker else 'worker'}: {payload.reason.strip()}",
+    )
+
+    if old_worker is not None:
+        create_notification(
+            user_id=old_worker.id,
+            title=f"Assignment Cancelled ({complaint.complaint_code})",
+            message=f"Administrator unassigned you from {complaint.complaint_code}. Reason: {payload.reason.strip()}",
+            notification_type="assignment.cancelled",
+            complaint_id=complaint.id,
+        )
+
+    record_audit_event(
+        action="assignment.cancelled",
+        entity_type="worker_assignment",
+        entity_id=assignment.id,
+        actor_id=admin.id,
+        metadata={"complaint_code": complaint.complaint_code, "reason": payload.reason.strip()},
+    )
+    db.session.commit()
+    return assignment
+
+
+def get_workers_progress_overview() -> list[dict]:
+    """Return real-time per-worker progress metrics and active task snapshots for Admins."""
+    workers = (
+        db.session.execute(
+            select(User)
+            .where(User.role == UserRole.WORKER)
+            .order_by(User.full_name.asc())
+        )
+        .scalars()
+        .all()
+    )
+    all_assignments = (
+        db.session.execute(
+            select(WorkerAssignment).order_by(WorkerAssignment.created_at.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+    by_worker: dict[int, list[WorkerAssignment]] = {}
+    for a in all_assignments:
+        by_worker.setdefault(a.worker_id, []).append(a)
+
+    result: list[dict] = []
+    for w in workers:
+        rows = by_worker.get(w.id, [])
+        assigned_cnt = 0
+        in_progress_cnt = 0
+        submitted_cnt = 0
+        returned_cnt = 0
+        completed_cnt = 0
+        active_tasks: list[dict] = []
+
+        for a in rows:
+            c = a.complaint
+            if a.assignment_status == AssignmentStatus.COMPLETED or (
+                c is not None and c.status == ComplaintStatus.RESOLVED
+            ):
+                completed_cnt += 1
+            elif a.is_active and c is not None:
+                if c.status == ComplaintStatus.ASSIGNED:
+                    assigned_cnt += 1
+                elif c.status == ComplaintStatus.IN_PROGRESS:
+                    in_progress_cnt += 1
+                elif c.status == ComplaintStatus.WORK_SUBMITTED:
+                    submitted_cnt += 1
+                elif c.status == ComplaintStatus.RETURNED_FOR_CORRECTION:
+                    returned_cnt += 1
+
+                active_tasks.append(
+                    {
+                        "assignment_id": a.id,
+                        "complaint_code": c.complaint_code,
+                        "title": c.title,
+                        "category": c.category,
+                        "priority": c.severity,
+                        "status": c.status,
+                        "address": c.address,
+                        "assigned_at": a.created_at.isoformat() if a.created_at else None,
+                        "started_at": a.started_at.isoformat() if a.started_at else None,
+                    }
+                )
+
+        total_handled = assigned_cnt + in_progress_cnt + submitted_cnt + returned_cnt + completed_cnt
+        completion_rate = round((completed_cnt / total_handled) * 100, 1) if total_handled > 0 else 0.0
+
+        result.append(
+            {
+                "worker_id": w.id,
+                "full_name": w.full_name,
+                "email": w.email,
+                "phone": w.phone,
+                "is_active": w.is_active,
+                "specialization": w.availability.specialization if w.availability else "general",
+                "service_zone": w.availability.service_zone if w.availability else None,
+                "availability_status": (
+                    w.availability.availability_status if w.availability else AvailabilityStatus.OFFLINE
+                ),
+                "current_active_assignments": (
+                    w.availability.current_active_assignments if w.availability else 0
+                ),
+                "max_active_assignments": (
+                    w.availability.max_active_assignments if w.availability else 5
+                ),
+                "metrics": {
+                    "assigned": assigned_cnt,
+                    "in_progress": in_progress_cnt,
+                    "work_submitted": submitted_cnt,
+                    "returned_for_correction": returned_cnt,
+                    "completed": completed_cnt,
+                    "total_handled": total_handled,
+                    "completion_rate": completion_rate,
+                },
+                "active_tasks": active_tasks,
+            }
+        )
+    return result

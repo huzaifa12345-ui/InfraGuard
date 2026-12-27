@@ -10,10 +10,15 @@ from extensions import db
 from app.middleware.auth import require_auth, require_roles
 from app.models.assignment import WorkerAssignment
 from app.models.base import UserRole
-from app.schemas.worker_schema import AssignComplaintRequest, ReassignComplaintRequest
+from app.schemas.worker_schema import (
+    AssignComplaintRequest,
+    CancelAssignmentRequest,
+    ReassignComplaintRequest,
+)
 from app.services.complaint_service import get_complaint_by_code
 from app.services.worker_service import (
     assign_complaint_to_worker,
+    cancel_assignment,
     get_authorized_evidence_file,
     reassign_complaint,
     start_assigned_work,
@@ -128,6 +133,18 @@ def reassign(assignment_id: int):
     return success_response(
         data=replacement.to_dict(),
         message="Complaint reassigned to new maintenance worker.",
+    )
+
+
+@assignments_bp.post("/<int:assignment_id>/cancel")
+@require_roles(UserRole.ADMIN)
+def cancel_active_assignment(assignment_id: int):
+    """Admin cancels/unassigns an active assignment back to Approved status."""
+    payload = CancelAssignmentRequest.model_validate(request.get_json(silent=True) or {})
+    cancelled = cancel_assignment(g.current_user, assignment_id, payload)
+    return success_response(
+        data=cancelled.to_dict(),
+        message="Worker assignment cancelled and complaint returned to Approved queue.",
     )
 
 

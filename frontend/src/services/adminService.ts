@@ -248,6 +248,46 @@ export async function fetchAdminWorkers(): Promise<AdminWorkerItem[]> {
   return response.data.data;
 }
 
+export interface WorkerProgressItem {
+  worker_id: number;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  is_active: boolean;
+  specialization: string;
+  service_zone: string | null;
+  availability_status: string;
+  current_active_assignments: number;
+  max_active_assignments: number;
+  metrics: {
+    assigned: number;
+    in_progress: number;
+    work_submitted: number;
+    returned_for_correction: number;
+    completed: number;
+    total_handled: number;
+    completion_rate: number;
+  };
+  active_tasks: Array<{
+    assignment_id: number;
+    complaint_code: string;
+    title: string;
+    category: string;
+    priority: string;
+    status: ComplaintStatusKey;
+    address: string | null;
+    assigned_at: string | null;
+    started_at: string | null;
+  }>;
+}
+
+export async function fetchWorkersProgress(): Promise<WorkerProgressItem[]> {
+  const response = await apiClient.get<ApiSuccessResponse<WorkerProgressItem[]>>(
+    "/workers/progress",
+  );
+  return response.data.data;
+}
+
 export async function fetchRecommendedWorkers(category: string): Promise<RecommendedWorkerItem[]> {
   const response = await apiClient.get<ApiSuccessResponse<RecommendedWorkerItem[]>>(
     "/workers/recommended",
@@ -259,6 +299,7 @@ export async function fetchRecommendedWorkers(category: string): Promise<Recomme
 export async function createAdminWorker(payload: {
   full_name: string;
   email: string;
+  confirm_email?: string;
   password: string;
   phone?: string;
   department?: string;
@@ -313,6 +354,24 @@ export async function assignComplaintToWorkerApi(payload: {
   instructions?: string;
 }): Promise<void> {
   await apiClient.post("/assignments", payload);
+}
+
+export async function reassignComplaintToWorkerApi(
+  assignmentId: number,
+  payload: {
+    new_worker_id: number;
+    reason?: string;
+    instructions?: string;
+  },
+): Promise<void> {
+  await apiClient.post(`/assignments/${assignmentId}/reassign`, payload);
+}
+
+export async function cancelWorkerAssignmentApi(
+  assignmentId: number,
+  reason: string,
+): Promise<void> {
+  await apiClient.post(`/assignments/${assignmentId}/cancel`, { reason });
 }
 
 export async function fetchDuplicateAlerts(): Promise<DuplicateAlertItem[]> {

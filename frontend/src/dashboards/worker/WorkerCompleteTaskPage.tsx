@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, Trash2, UploadCloud } from "lucide-react";
+import { ArrowLeft, Camera, CheckCircle2, Trash2, UploadCloud } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { AuthorizedImage } from "@/components/common/AuthorizedImage";
+import { CameraCaptureModal } from "@/components/common/CameraCaptureModal";
 import { PageTransition } from "@/components/common/MotionPrimitives";
 import {
   Button,
@@ -32,6 +33,8 @@ export function WorkerCompleteTaskPage() {
   const numericId = Number(assignmentId);
   const { pushToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mobileCameraRef = useRef<HTMLInputElement>(null);
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
 
   const [detail, setDetail] = useState<WorkerAssignmentDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -216,34 +219,65 @@ export function WorkerCompleteTaskPage() {
             <label className="block text-sm font-medium text-navy">
               After-Repair Photographs <span className="text-destructive">*</span>
             </label>
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setCameraModalOpen(true)}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-primary/40 bg-teal-soft/35 px-4 py-6 text-center transition-colors hover:border-primary hover:bg-teal-soft/60"
+              >
+                <Camera className="h-7 w-7 text-primary" aria-hidden="true" />
+                <p className="text-sm font-semibold text-navy">Capture Live Photo</p>
+                <p className="text-xs text-muted-foreground">Use camera right on site</p>
+              </button>
+
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
                   e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                handleFiles(e.dataTransfer.files);
-              }}
-              className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-input bg-background/60 px-4 py-7 text-center hover:border-primary"
-            >
-              <UploadCloud className="mb-2 h-7 w-7 text-primary" aria-hidden="true" />
-              <p className="text-sm font-semibold text-navy">Tap to capture or upload after-repair photos</p>
-              <p className="mt-1 text-xs text-muted-foreground">JPG, PNG, or WEBP &middot; Max 10 MB each</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                className="sr-only"
-                onChange={(e) => handleFiles(e.target.files)}
-              />
+                  handleFiles(e.dataTransfer.files);
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-input bg-background/60 px-4 py-6 text-center hover:border-primary"
+              >
+                <UploadCloud className="h-7 w-7 text-primary" aria-hidden="true" />
+                <p className="text-sm font-semibold text-navy">Upload from Device</p>
+                <p className="text-xs text-muted-foreground">JPG, PNG, or WEBP &middot; Max 10 MB</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => handleFiles(e.target.files)}
+                />
+                <input
+                  ref={mobileCameraRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  onChange={(e) => handleFiles(e.target.files)}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => mobileCameraRef.current?.click()}
+              >
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                Open Native Phone Camera
+              </Button>
             </div>
 
             {previews.length > 0 && (
@@ -291,6 +325,13 @@ export function WorkerCompleteTaskPage() {
         title={`Submit Repair Evidence for ${detail.complaint.complaint_code}?`}
         description={`You are uploading ${files.length} after-repair photograph(s). Status will change to Work Submitted for administrator verification (only an admin can mark the complaint Resolved).`}
         confirmLabel="Confirm & Submit"
+      />
+
+      <CameraCaptureModal
+        open={cameraModalOpen}
+        onClose={() => setCameraModalOpen(false)}
+        onCapture={(capturedFile) => setFiles((prev) => [...prev, capturedFile].slice(0, 5))}
+        title="Capture After-Repair Evidence"
       />
     </PageTransition>
   );

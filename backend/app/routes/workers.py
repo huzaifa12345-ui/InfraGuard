@@ -21,6 +21,7 @@ from app.schemas.worker_schema import (
 from app.services.worker_service import (
     create_worker_account,
     get_recommended_workers_for_category,
+    get_workers_progress_overview,
     reset_worker_password,
     set_worker_active_status,
     update_worker_account,
@@ -76,6 +77,18 @@ def recommended_workers():
         data=ranked,
         message="Recommended workers retrieved.",
         meta={"count": len(ranked), "category": category},
+    )
+
+
+@workers_bp.get("/progress")
+@require_roles(UserRole.ADMIN)
+def workers_progress():
+    """Return real-time per-worker task progress, completion rates, and active tasks."""
+    rows = get_workers_progress_overview()
+    return success_response(
+        data=rows,
+        message="Worker progress overview retrieved.",
+        meta={"count": len(rows)},
     )
 
 

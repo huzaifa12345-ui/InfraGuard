@@ -238,6 +238,35 @@ export async function requestPasswordReset(email: string): Promise<{
   return response.data.data;
 }
 
+export interface PhotoAnalysisSuggestion {
+  category: "road_repair" | "drainage" | "other";
+  issue_type: string;
+  priority: "low" | "medium" | "high" | "critical";
+  title: string;
+  description: string;
+  confidence: number;
+  visual_signals: string[];
+  note: string;
+}
+
+export async function analyzePhotoForComplaint(
+  image: File,
+  options?: { category?: string; issue_type?: string; variant?: number },
+): Promise<PhotoAnalysisSuggestion> {
+  const form = new FormData();
+  form.append("image", image);
+  if (options?.category) form.append("category", options.category);
+  if (options?.issue_type) form.append("issue_type", options.issue_type);
+  if (options?.variant !== undefined) form.append("variant", String(options.variant));
+
+  const response = await apiClient.post<ApiSuccessResponse<PhotoAnalysisSuggestion>>(
+    "/ml/analyze-image",
+    form,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return response.data.data;
+}
+
 export async function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
   await apiClient.post("/auth/password-reset/confirm", {
     token,

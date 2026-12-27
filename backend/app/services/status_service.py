@@ -31,9 +31,13 @@ ALLOWED_TRANSITIONS: dict[str, dict[str, tuple[str, ...]]] = {
     ComplaintStatus.ASSIGNED: {
         ComplaintStatus.IN_PROGRESS: (UserRole.WORKER,),
         ComplaintStatus.ASSIGNED: (UserRole.ADMIN,),
+        ComplaintStatus.APPROVED: (UserRole.ADMIN,),
+        ComplaintStatus.REJECTED: (UserRole.ADMIN,),
     },
     ComplaintStatus.IN_PROGRESS: {
         ComplaintStatus.WORK_SUBMITTED: (UserRole.WORKER,),
+        ComplaintStatus.ASSIGNED: (UserRole.ADMIN,),
+        ComplaintStatus.APPROVED: (UserRole.ADMIN,),
     },
     ComplaintStatus.WORK_SUBMITTED: {
         ComplaintStatus.RESOLVED: (UserRole.ADMIN,),
@@ -43,6 +47,7 @@ ALLOWED_TRANSITIONS: dict[str, dict[str, tuple[str, ...]]] = {
         ComplaintStatus.IN_PROGRESS: (UserRole.WORKER,),
         ComplaintStatus.WORK_SUBMITTED: (UserRole.WORKER,),
         ComplaintStatus.ASSIGNED: (UserRole.ADMIN,),
+        ComplaintStatus.APPROVED: (UserRole.ADMIN,),
     },
     ComplaintStatus.RESOLVED: {},
     ComplaintStatus.REJECTED: {},

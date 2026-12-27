@@ -9,9 +9,11 @@ from pydantic import BaseModel, Field
 
 from app.middleware.auth import require_auth, require_roles
 from app.ml.classifier_service import load_classifier_artifact, predict_complaint_category
+from app.ml.image_analyzer import analyze_complaint_photo
 from app.ml.train_classifier import EVAL_REPORT_PATH
 from app.models.base import UserRole
 from app.services.priority_service import suggest_complaint_priority
+from app.utils.exceptions import ValidationAppError
 from app.utils.responses import success_response
 
 ml_bp = Blueprint("ml", __name__, url_prefix="/api/v1/ml")
@@ -44,6 +46,31 @@ def classify_complaint_text():
             "priority_suggestion": priority,
         },
         message="ML classification and priority suggestion generated.",
+    )
+
+
+@ml_bp.post("/analyze-image")
+@require_auth
+def analyze_image_for_autofill():
+    """Analyze an uploaded or camera-captured photo and suggest category, title & description."""
+    file = request.files.get("image")
+    if file is None:
+        raise ValidationAppError("Please attach an image file under the 'image' field.")
+
+    preferred_category = request.form.get("category") or None
+    preferred_issue_type = request.form.get("issue_type") or None
+    raw_variant = request.form.get("variant")
+    variant = int(raw_variant) if raw_variant and raw_variant.lstrip("-").isdigit() else None
+
+    suggestion = analyze_complaint_photo(
+        file=file,
+        preferred_category=preferred_category,
+        preferred_issue_type=preferred_issue_type,
+        variant=variant,
+    )
+    return success_response(
+        data=suggestion,
+        message="Photo analyzed and complaint details suggested.",
     )
 
 
